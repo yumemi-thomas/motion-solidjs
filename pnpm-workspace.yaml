@@ -11,3 +11,6 @@ minimumReleaseAgeExclude:
   - '@typescript/native-preview-win32-x64@7.0.0-dev.20260525.1'
   - '@typescript/native-preview@7.0.0-dev.20260525.1'
   - solidjs-motion@0.2.2
+  - framer-motion@12.42.0
+  - motion-dom@12.42.0
+  - motion@12.42.0

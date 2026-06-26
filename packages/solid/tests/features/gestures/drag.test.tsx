@@ -62,6 +62,26 @@ describe('drag', () => {
     expect(onDragEnd).toHaveBeenCalledTimes(1)
   })
 
+  it('dragEnd fires when a child stops pointerup propagation (#2794)', async () => {
+    const onDragEnd = vi.fn()
+
+    const wrapper = render(() => (
+      <motion.div data-testid="draggable" drag="y" onDragEnd={onDragEnd}>
+        <div data-testid="child" onPointerUp={(event) => event.stopPropagation()} />
+      </motion.div>
+    ))
+
+    await drag(wrapper.getByTestId('draggable')).to(0, 100)
+
+    // The child stops pointerup propagation in its own (bubble-phase) handler.
+    // The gesture's window listener runs in the capture phase, so it must
+    // still see the pointerup and end the drag. See #2794.
+    pointerUp(wrapper.getByTestId('child'), 0, 100)
+    await nextFrame()
+
+    expect(onDragEnd).toHaveBeenCalledTimes(1)
+  })
+
   it("dragStart doesn't fire if dragListener === false", async () => {
     const onDragStart = vi.fn()
     const dragControls = createDragControls()

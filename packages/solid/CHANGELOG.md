@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0
+
+### Changed
+
+- Upgraded `motion`/`motion-dom` to `^12.42.0`.
+
+### Fixed
+
+- **Drag and pan gestures now end from the capture phase**, so a descendant that calls
+  `stopPropagation()` in its own `pointerup`/`pointercancel` handler can no longer
+  strand an in-flight gesture (ports [motiondivision/motion#3731](https://github.com/motiondivision/motion/pull/3731),
+  issue #2794). The matching press-gesture fix and the `removeEventListener` options
+  fix arrive through the motion-dom 12.42.0 upgrade. Pinned by a regression test where
+  a child stops `pointerup` propagation and `onDragEnd` must still fire.
+- Confirmed (with a regression test) that AnimatePresence does not get stuck when a
+  child unmounts mid-exit — the motion/react failure mode fixed in
+  [motiondivision/motion#3707](https://github.com/motiondivision/motion/pull/3707)
+  (issue #3243) is unreachable here, because an exiting subtree's reactive owner is
+  disposed while the transition group holds its DOM.
+
 ## 0.5.0
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "motion-solidjs",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Motion-compatible animation primitives for SolidJS",
   "keywords": [
     "motion",
@@ -56,8 +56,8 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@vitest/browser-playwright": "^4.1.7",
     "jsdom": "^29.1.1",
-    "motion": "^12.40.0",
-    "motion-dom": "^12.40.0",
+    "motion": "^12.42.0",
+    "motion-dom": "^12.42.0",
     "motion-utils": "^12.39.0",
     "playwright": "^1.60.0",
     "solid-js": "^1.9.13",

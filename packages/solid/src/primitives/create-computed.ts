@@ -35,13 +35,28 @@ export function createComputed<T>(computed: () => T): MotionValue<T> {
 
   collectMotionValues.current = undefined
 
-  createEffect(() => {
-    unsubscribe()
-    collectMotionValues.current = []
-    updateValue()
-    subscribe(collectMotionValues.current)
-    collectMotionValues.current = undefined
-  })
+  // Split effect (Solid 2.0): the compute phase re-collects the MotionValue
+  // dependencies — and tracks any Solid signals read by `computed`, so the
+  // effect re-runs when they change. The apply phase owns the subscription
+  // side effects (drop the previous set, subscribe to the freshly collected
+  // one). Compute runs eagerly at creation but apply is deferred to the flush;
+  // `unsubscribe()` cancels any frame the inline subscription scheduled in
+  // between, so the apply recomputes once more to capture changes that landed
+  // between the two phases.
+  createEffect(
+    () => {
+      collectMotionValues.current = []
+      updateValue()
+      const collected = collectMotionValues.current
+      collectMotionValues.current = undefined
+      return collected
+    },
+    (collected) => {
+      unsubscribe()
+      subscribe(collected)
+      updateValue()
+    },
+  )
 
   return value
 }

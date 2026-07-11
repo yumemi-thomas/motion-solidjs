@@ -1,5 +1,5 @@
 import type { MotionValue, ResolvedValues, VisualElement } from 'motion-dom'
-import { createEffect, createMemo, onCleanup, onMount, splitProps, untrack } from 'solid-js'
+import { createEffect, createMemo, omit, onCleanup, onSettled, untrack } from 'solid-js'
 
 import { injectAnimatePresence } from '@/components/animate-presence/presence'
 import type { PresenceContext } from '@/components/animate-presence/presence'
@@ -154,7 +154,10 @@ function createMotionHandle(
     type?: 'html' | 'svg'
   } = {},
 ): MotionHandle {
-  let options = getOpts()
+  // Seed read (one-time): untrack so signal-backed props don't register as a
+  // top-level untracked read (STRICT_READ_UNTRACKED). Reactive updates flow
+  // through optionsUpdateMemo / getAttrs, not this seed.
+  let options = untrack(getOpts)
   // Solid's fine-grained updates don't always re-run siblings before layout
   // measurement; start a root update so drag/layout snapshots survive a new
   // layout-affecting node mounting. Delegated to the projection feature via
@@ -218,7 +221,10 @@ function createMotionHandle(
   )
   const getContext = (): MotionStateContext => context
 
-  let latestValues: ResolvedValues = resolveInitialValues(options, getContext())
+  // Seed (one-time): resolving initial values reads the presence context's
+  // `initial` getter, which reads the AnimatePresence `mounted()` signal.
+  // Untrack the seed — it's not a tracked dependency of handle setup.
+  let latestValues: ResolvedValues = untrack(() => resolveInitialValues(options, getContext()))
 
   // Drive motion-dom's feature lifecycle: instantiate/mount/update the
   // Feature classes registered via setFeatureDefinitions. Projection is
@@ -229,7 +235,12 @@ function createMotionHandle(
     if (!element) return
     const visualElement = visualLifecycle.get()
     if (!visualElement) return
-    initHandleProjection(handle)
+    // Static mode carries no projection infrastructure (upstream parity:
+    // isStatic skips layout/projection entirely) — gate node creation so
+    // static trees never register in the projection tree.
+    if (!options.motionConfig?.isStatic) {
+      initHandleProjection(handle)
+    }
     visualElement.updateFeatures()
   }
 
@@ -397,33 +408,36 @@ function createMotionHandle(
     return ++optionsUpdateVersion
   })
 
-  createEffect(() => {
-    getOpts()
-    if (isFirstRun) {
-      isFirstRun = false
-      return
-    }
-    untrack(() => {
+  createEffect(
+    () => getOpts(),
+    () => {
+      // The apply phase already runs untracked, so the post-update work that
+      // 1.x wrapped in `untrack` lives here directly.
+      if (isFirstRun) {
+        isFirstRun = false
+        return
+      }
       pruneDisconnectedChildren(visualLifecycle.get())
       // Runs each mounted feature's update() (animation dispatch, gesture
       // re-config, projection setOptions) — the Solid analogue of React's
       // post-commit updateFeatures call.
       updateFeatures()
       handle.didUpdate()
-    })
-  })
+    },
+  )
 
   // Machinery can arrive after mount (async LazyMotion bundle): register
   // with AnimatePresence then. Style MotionValues re-register live through
   // the attrs rebuild (see createMotion's getAttrs).
-  createEffect(() => {
-    if (!motionMachinery()) return
-    untrack(() => {
+  createEffect(
+    () => motionMachinery(),
+    (machinery) => {
+      if (!machinery) return
       if (element) registerWithPresence(element)
-    })
-  })
+    },
+  )
 
-  onMount(() => {
+  onSettled(() => {
     if (element) attach(element)
   })
 
@@ -562,14 +576,25 @@ export interface CreateMotionOptions {
 export function createMotion(props: MotionProps, options: CreateMotionOptions = {}) {
   // Do not spread children into motion options; reading Solid children here can
   // evaluate nested JSX too early and break hydration.
-  const [, propsWithoutChildren] = splitProps(props, ['children'])
+  // Seed enumeration (one-time): `omit` reads the props proxy's keys, and for a
+  // function-form `useMotion(() => …)` each trap re-evaluates the thunk, reading
+  // any signals it closes over. Untrack so that's not a top-level reactive read
+  // — live reactivity still flows through getAttrs/optionsUpdateMemo.
+  const propsWithoutChildren = untrack(() => omit(props, 'children'))
   const parentState = injectMotion(null)
   const layoutGroup = injectLayoutGroup({})
   const config = createMotionConfig()
   const presenceContext = injectAnimatePresence({})
   const lazyMotionContext = createLazyMotionFeatureContext()
 
-  if (process.env.NODE_ENV !== 'production' && options.renderer && lazyMotionContext.strict()) {
+  // One-time dev check (intentional non-reactive capture, hence untrack):
+  // strict mode can't meaningfully toggle after setup, and the renderer this
+  // guards against is fixed at component creation.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    options.renderer &&
+    untrack(() => lazyMotionContext.strict())
+  ) {
     const strictMessage =
       'You have rendered a `motion` component within a `LazyMotion` component. This will break tree shaking. Import and render a `m` component instead.'
     props.ignoreStrict ? warning(false, strictMessage) : invariant(false, strictMessage)

@@ -3,7 +3,7 @@ import type { MotionProps } from '@/components/motion'
 import type { createVisualElement } from '@/features/dom-animation'
 import type { DefineComponent, Options } from '@/types'
 import { isMotionValue } from 'motion-dom'
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { createMotion } from './create-motion'
 
 // Motion prop-key allowlist. Lives here (not in `motion.tsx`) to break a
@@ -259,9 +259,13 @@ export function createMotionAttrs(
     }
   }
 
-  motionAttrs.Provider = (props: { children?: JSX.Element }) => (
-    <motionInjectionKey.Provider value={state.state}>{props.children}</motionInjectionKey.Provider>
-  )
+  motionAttrs.Provider = (props: { children?: JSX.Element }) => {
+    // Solid 2.0 context-as-provider: the context object is the provider
+    // component. It must be referenced through a capitalized binding so the
+    // JSX transform treats it as a component, not a lowercase host element.
+    const MotionProvider = motionInjectionKey
+    return <MotionProvider value={state.state}>{props.children}</MotionProvider>
+  }
 
   return motionAttrs
 }

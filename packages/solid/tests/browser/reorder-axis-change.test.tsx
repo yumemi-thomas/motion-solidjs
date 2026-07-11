@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createEffect, createSignal, onCleanup } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Reorder } from '@/components/reorder'
@@ -20,15 +20,18 @@ function Fixture() {
   const [axis, setAxis] = createSignal<'x' | 'y'>('y')
   const [items, setItems] = createSignal(initialItems)
 
-  createEffect(() => {
-    const media = window.matchMedia('(min-width: 500px)')
-    const change = (event: MediaQueryListEvent) => {
-      setAxis(event.matches ? 'x' : 'y')
-    }
-    setAxis(media.matches ? 'x' : 'y')
-    media.addEventListener('change', change)
-    onCleanup(() => media.removeEventListener('change', change))
-  })
+  createEffect(
+    () => {},
+    () => {
+      const media = window.matchMedia('(min-width: 500px)')
+      const change = (event: MediaQueryListEvent) => {
+        setAxis(event.matches ? 'x' : 'y')
+      }
+      setAxis(media.matches ? 'x' : 'y')
+      media.addEventListener('change', change)
+      return () => media.removeEventListener('change', change)
+    },
+  )
 
   return (
     <div>

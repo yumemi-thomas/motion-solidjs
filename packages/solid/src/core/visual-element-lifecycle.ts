@@ -50,6 +50,7 @@ export function createVisualElementLifecycle(options: VisualElementLifecycleOpti
         latestValues: { ...options.getLatestValues() },
       },
       reducedMotionConfig: currentOptions.motionConfig?.reducedMotion,
+      skipAnimations: currentOptions.motionConfig?.skipAnimations,
       blockInitialAnimation: currentOptions.presenceContext?.initial === false,
     })
     const element = options.getElement()

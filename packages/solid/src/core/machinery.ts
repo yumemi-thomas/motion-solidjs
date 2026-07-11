@@ -25,7 +25,13 @@ export interface MotionMachinery {
   ): PresenceRegistration
 }
 
-const [machinery, setMachinery] = createSignal<MotionMachinery | undefined>(undefined)
+// Module-level install signal: a feature bundle installs its machinery exactly
+// once, globally — and that install can happen from within an owned scope (e.g.
+// `ensureFeatures()` running inside a `useMotion()` component body). `ownedWrite`
+// opts this intentional singleton write out of the owned-scope guard.
+const [machinery, setMachinery] = createSignal<MotionMachinery | undefined>(undefined, {
+  ownedWrite: true,
+})
 
 /**
  * Reactive accessor for the installed machinery. Reading it inside a tracked

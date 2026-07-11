@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createEffect, createSignal, For, on } from 'solid-js'
+import { createEffect, createSignal, For } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AnimatePresence, LayoutGroup, motion, MotionConfig, Reorder } from '@/index'
 import { cyDrag, nextFrame } from '../features/gestures/drag-test-utils'
@@ -81,18 +81,16 @@ function mount() {
     // The auto-refill effect needs an owner; lives inside render() so the
     // render's createRoot owns it.
     createEffect(
-      on(
-        () => tabs().length,
-        (length) => {
-          if (length === 0) {
-            const t = setTimeout(() => {
-              setTabs(initialTabs)
-              setSelectedTab(initialTabs[0]!)
-            }, 2000)
-            return () => clearTimeout(t)
-          }
-        },
-      ),
+      () => tabs().length,
+      (length) => {
+        if (length === 0) {
+          const t = setTimeout(() => {
+            setTabs(initialTabs)
+            setSelectedTab(initialTabs[0]!)
+          }, 2000)
+          return () => clearTimeout(t)
+        }
+      },
     )
     return (
       <MotionConfig transition={{ duration: 0.1 }}>
@@ -317,11 +315,16 @@ describe('Tabs demo', () => {
     const btn = wrapper.container.querySelector('button.add-item') as HTMLButtonElement
     await wait(50)
     btn.click()
-    const tab = wrapper.container.querySelector('#Carrot-tab') as HTMLElement
-    for (let i = 0; i < 10 && getComputedStyle(tab).opacity !== '1'; i++) {
+    // Solid 2.0 batches the click's state update, so the new tab isn't in the
+    // DOM synchronously after click() — re-query each iteration until it mounts
+    // and its opacity animation settles.
+    let tab = wrapper.container.querySelector('#Carrot-tab') as HTMLElement | null
+    for (let i = 0; i < 10 && (!tab || getComputedStyle(tab).opacity !== '1'); i++) {
       await wait(50)
+      tab = wrapper.container.querySelector('#Carrot-tab') as HTMLElement | null
     }
-    expect(getComputedStyle(tab).opacity).toBe('1')
+    expect(tab).not.toBeNull()
+    expect(getComputedStyle(tab as HTMLElement).opacity).toBe('1')
     await nextFrame()
   })
 

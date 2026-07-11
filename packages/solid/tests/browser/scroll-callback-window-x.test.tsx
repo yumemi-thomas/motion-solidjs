@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { scroll } from 'motion'
 import { wait } from './helpers'
@@ -15,14 +15,14 @@ describe('scroll() callback — x axis', () => {
   it('correctly updates window scroll progress on x axis', async () => {
     let progressEl!: HTMLDivElement
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const unsub = scroll(
           (p) => {
             progressEl.textContent = String(p)
           },
           { axis: 'x' },
         )
-        onCleanup(unsub)
+        return unsub
       })
       return (
         <div style={{ width: '400vw', display: 'flex', 'flex-direction': 'row' }}>

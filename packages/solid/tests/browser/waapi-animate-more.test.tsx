@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { animateMini, stagger } from 'motion'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { wait } from './helpers'
 
@@ -25,14 +25,14 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   it('autoplay false starts paused and play resumes', async () => {
     let ref: HTMLDivElement | undefined
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const controls = animateMini(
           expectRef(ref, 'box'),
           { width: 200 },
           { duration: 0.1, autoplay: false },
         )
         setTimeout(() => controls.play(), 80)
-        onCleanup(() => controls.cancel())
+        return () => controls.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={{ width: '100px', height: '100px' }} />
     })
@@ -47,10 +47,10 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   it('complete applies final values synchronously', async () => {
     let ref: HTMLDivElement | undefined
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const controls = animateMini(expectRef(ref, 'box'), { opacity: 0 }, { duration: 10 })
         controls.complete()
-        onCleanup(() => controls.cancel())
+        return () => controls.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={{ opacity: 1 }} />
     })
@@ -63,10 +63,10 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   it('pause holds an in-flight animation away from the final value', async () => {
     let ref: HTMLDivElement | undefined
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const controls = animateMini(expectRef(ref, 'box'), { width: 300 }, { duration: 1 })
         setTimeout(() => controls.pause(), 60)
-        onCleanup(() => controls.cancel())
+        return () => controls.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={{ width: '100px', height: '100px' }} />
     })
@@ -79,13 +79,13 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   it('promise resolves on completion', async () => {
     let ref: HTMLDivElement | undefined
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const element = expectRef(ref, 'box')
         const controls = animateMini(element, { width: 200 }, { duration: 0.05 })
         controls.then(() => {
           element.dataset.done = 'true'
         })
-        onCleanup(() => controls.cancel())
+        return () => controls.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={{ width: '100px', height: '100px' }} />
     })
@@ -98,7 +98,7 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   // Unit: motion-upstream/packages/motion-dom/src/utils/__tests__/stagger.test.ts.
   it('supports staggered element animations', async () => {
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         animateMini('.item', { opacity: 1 }, { delay: stagger(0.05), duration: 0.05 })
       })
       return (
@@ -119,7 +119,7 @@ describe('WAAPI and animateMini additional upstream parity', () => {
   it('animates CSS variables', async () => {
     let ref: HTMLDivElement | undefined
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         animateMini(expectRef(ref, 'box'), { '--x': '100px' }, { duration: 0.05 })
       })
       return <div id="box" ref={(el) => (ref = el)} style={{ '--x': '0px' }} />

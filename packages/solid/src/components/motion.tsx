@@ -1,5 +1,6 @@
-import { Dynamic } from 'solid-js/web'
-import { children, createMemo, Show, untrack, type JSX } from 'solid-js'
+import { Dynamic } from '@solidjs/web'
+import type { JSX } from '@solidjs/web'
+import { children, createMemo, Show, untrack } from 'solid-js'
 import { isMotionValue, type MotionValue } from 'motion-dom'
 import type { FeatureBundle } from '@/features/dom-animation'
 import type { createVisualElement } from '@/features/dom-animation'
@@ -166,14 +167,13 @@ function createMotionComponent(
         ? useMotionValueChild(motionValueChild)
         : undefined
 
+      const childContent = () =>
+        customMotionValueChild ? customMotionValueChild() : <MotionChildren children={props.children} />
+
       return (
         <motionAttrs.Provider>
           <Dynamic component={renderedComponent} {...motionAttrs(props)}>
-            {customMotionValueChild ? (
-              customMotionValueChild()
-            ) : (
-              <MotionChildren children={props.children} />
-            )}
+            {childContent()}
           </Dynamic>
         </motionAttrs.Provider>
       )

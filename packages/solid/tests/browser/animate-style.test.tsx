@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { animateMini, stagger } from 'motion'
 import { wait, getEl } from './helpers'
@@ -14,9 +14,9 @@ describe('animateMini()', () => {
   it('correctly runs an animation', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 0.1 })
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -31,10 +31,10 @@ describe('animateMini()', () => {
   it('complete() correctly finishes the animation', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 20 })
         animation.complete()
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -49,13 +49,13 @@ describe('animateMini()', () => {
   it('pause() correctly pauses the animation', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 1 })
         const id = setTimeout(() => animation.pause(), 100)
-        onCleanup(() => {
+        return () => {
           clearTimeout(id)
           animation.cancel()
-        })
+        }
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -69,9 +69,9 @@ describe('animateMini()', () => {
   it('autoplay: false leaves the box at its initial state', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 0.1, autoplay: false })
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -86,11 +86,11 @@ describe('animateMini()', () => {
   it('play() correctly resumes the animation', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 0.1 })
         animation.pause()
         animation.play()
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -105,12 +105,12 @@ describe('animateMini()', () => {
   it('fires its promise on end', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: 200 }, { duration: 0.1 })
         animation.then(() => {
           ref.style.backgroundColor = 'red'
         })
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return <div id="box" ref={(el) => (ref = el)} style={boxStyle} />
     })
@@ -124,9 +124,9 @@ describe('animateMini()', () => {
   it('correctly reads wildcard keyframes', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const animation = animateMini(ref, { width: [null, 200] }, { duration: 0.1 })
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return (
         <div id="box" ref={(el) => (ref = el)} style={boxStyle}>
@@ -144,13 +144,13 @@ describe('animateMini()', () => {
 
   it('works correctly with stagger', async () => {
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const controls = animateMini(
           '#box',
           { opacity: [0, 1] },
           { duration: 0.2, delay: stagger(0.5) },
         )
-        onCleanup(() => controls.stop())
+        return () => controls.stop()
       })
       return (
         <div style={{ position: 'relative', padding: '100px' }}>
@@ -176,7 +176,7 @@ describe('animateMini()', () => {
   it('works correctly with CSS variables', async () => {
     let ref!: HTMLDivElement
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         try {
           CSS.registerProperty({
             name: '--x',
@@ -189,7 +189,7 @@ describe('animateMini()', () => {
         }
 
         const animation = animateMini(ref, { '--x': ['0px', '500px'] }, { duration: 0.1 })
-        onCleanup(() => animation.cancel())
+        return () => animation.cancel()
       })
       return (
         <div

@@ -1,8 +1,9 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { motionValue } from 'motion-dom'
+import { globalProjectionState, motionValue } from 'motion-dom'
 import { createEffect, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MotionConfig, motion } from '@/components'
+import { mountedStates } from '@/core/create-motion'
 import { wait } from '../browser/helpers'
 
 afterEach(() => cleanup())
@@ -132,10 +133,38 @@ describe('framer parity — MotionConfig isStatic', () => {
     expect(scale.get()).toBe(0)
   })
 
+  // Ported from upstream static-prop.test.tsx "it does not assign projection
+  // id to the node". Upstream skips creating a VisualElement entirely under
+  // isStatic, so no projection node is ever wired. In this port what marks a
+  // node as projection-enabled is `visualElement.projection`
+  // (src/features/layout/projection.ts creates and mounts an
+  // HTMLProjectionNode for every VE once domMax installs), so that is the
+  // faithful assertion target — create-motion's updateFeatures() gates
+  // projection init on `!isStatic`.
+  it('does not assign a projection node when static', async () => {
+    globalProjectionState.hasEverUpdated = true
+    try {
+      const wrapper = render(() => (
+        <MotionConfig isStatic>
+          <motion.div data-testid="child" style={{ x: 100 }} />
+        </MotionConfig>
+      ))
+
+      await wait(50)
+      const handle = mountedStates.get(wrapper.getByTestId('child'))
+      expect(handle?.visualElement?.projection).toBeUndefined()
+    } finally {
+      globalProjectionState.hasEverUpdated = false
+    }
+  })
+
   it('reflects changes in attached motion values', async () => {
     const x = motionValue(10)
     const wrapper = render(() => {
-      createEffect(() => x.set(20))
+      createEffect(
+        () => {},
+        () => x.set(20),
+      )
       return (
         <MotionConfig isStatic>
           <motion.div data-testid="child" style={{ x }} />

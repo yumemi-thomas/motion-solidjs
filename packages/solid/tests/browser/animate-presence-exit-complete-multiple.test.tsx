@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createEffect, createSignal, For, on, onMount, Show, untrack } from 'solid-js'
+import { createEffect, createSignal, For, onSettled, Show, untrack } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AnimatePresence, motion } from '@/components'
 import { wait } from './helpers'
@@ -43,13 +43,13 @@ function Boxes(props: { startIndex: number; onDone: () => void }) {
   // pattern (React uses prevStartIndex + render-phase setState; here we
   // use createEffect with `on` and `defer: false`).
   createEffect(
-    on(
-      () => props.startIndex,
-      (startIndex) => setCurrentIndex(startIndex),
-    ),
+    () => props.startIndex,
+    (startIndex) => {
+      setCurrentIndex(startIndex)
+    },
   )
 
-  onMount(() => {
+  onSettled(() => {
     if (props.startIndex < maxNum - 1) {
       setCurrentIndex((idx) => idx + 1)
     }

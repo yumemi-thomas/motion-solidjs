@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createEffect, createSignal, on, onCleanup } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { wait } from './helpers'
@@ -31,12 +31,13 @@ function App() {
   const [step, setStep] = createSignal(0)
 
   createEffect(
-    on(step, (s) => {
+    () => step(),
+    (s) => {
       if (s < 2) {
         const t = setTimeout(() => setStep(s + 1), 100)
-        onCleanup(() => clearTimeout(t))
+        return () => clearTimeout(t)
       }
-    }),
+    },
   )
 
   return (

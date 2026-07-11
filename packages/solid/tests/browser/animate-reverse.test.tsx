@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { createEffect, createSignal, on, onCleanup } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { animate } from 'motion'
 import { motion } from '@/components'
@@ -31,7 +31,8 @@ describe('animate() x layout prop in reverse speed', () => {
 
       const { unmount } = render(() => {
         createEffect(
-          on(count, (c) => {
+          () => count(),
+          (c) => {
             if (c % 2 === 0) return
             const output: number[] = []
             const controls = animate(0, 100, {
@@ -44,8 +45,8 @@ describe('animate() x layout prop in reverse speed', () => {
             })
             controls.time = controls.duration
             controls.speed = -1
-            onCleanup(() => controls.stop())
-          }),
+            return () => controls.stop()
+          },
         )
 
         return (

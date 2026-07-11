@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { scroll } from 'motion'
 import { wait } from './helpers'
@@ -14,14 +14,14 @@ describe('scroll() element scroll progress', () => {
     let progressEl!: HTMLDivElement
     const spacer = { height: '400px' }
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const unsub = scroll(
           (p) => {
             progressEl.textContent = String(p)
           },
           { source: ref },
         )
-        onCleanup(unsub)
+        return unsub
       })
       return (
         <div
@@ -56,14 +56,14 @@ describe('scroll() element scroll progress', () => {
     // child preserves its 400px width and the scroller actually scrolls.
     const spacer = { width: '400px', height: '200px', flex: '0 0 400px' }
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const unsub = scroll(
           (p) => {
             progressEl.textContent = String(p)
           },
           { source: ref, axis: 'x' },
         )
-        onCleanup(unsub)
+        return unsub
       })
       return (
         <div

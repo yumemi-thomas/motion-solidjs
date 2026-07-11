@@ -15,9 +15,12 @@ type AnyResolvedKeyframe = string | number
  */
 export function bridgeAccessor<T extends AnyResolvedKeyframe>(accessor: () => T): MotionValue<T> {
   const driver = motionValue(accessor())
-  createEffect(() => {
-    driver.set(accessor())
-  })
+  createEffect(
+    () => accessor(),
+    (value) => {
+      driver.set(value)
+    },
+  )
 
   return driver
 }

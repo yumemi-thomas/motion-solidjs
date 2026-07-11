@@ -18,6 +18,14 @@ export interface MotionConfigState {
    */
   isStatic?: boolean
   /**
+   * When true, animations within this tree complete instantly (values jump
+   * to their targets). Useful for E2E and visual-regression testing. Mirrors
+   * framer-motion's `MotionConfig.skipAnimations`; applied via motion-dom's
+   * `VisualElementOptions.skipAnimations` at VisualElement construction
+   * (not live-reactive), matching upstream.
+   */
+  skipAnimations?: boolean
+  /**
    * Map a page-relative pointer point to the coordinate space pan / drag
    * gestures should work in. Used to compensate for CSS-transformed
    * ancestors (`correctParentTransform`) and SVG viewBox scaling

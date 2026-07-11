@@ -3,7 +3,7 @@ import {
   initPrefersReducedMotion,
   prefersReducedMotion,
 } from 'motion-dom'
-import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js'
+import { createSignal, onSettled, type Accessor } from 'solid-js'
 
 /**
  * Reactive `prefers-reduced-motion` accessor. Delegates listener init to
@@ -28,7 +28,7 @@ export function createReducedMotion(options: { window?: Window } = {}): Accessor
   // `false` purely because onMount hasn't fired yet.
   const [reducedMotion, setReducedMotion] = createSignal(prefersReducedMotion.current ?? false)
 
-  onMount(() => {
+  onSettled(() => {
     if (!hasReducedMotionListener.current) {
       initPrefersReducedMotion()
     }
@@ -36,11 +36,11 @@ export function createReducedMotion(options: { window?: Window } = {}): Accessor
 
     // Match only the `reduce` value — not any other non-`no-preference` state.
     const targetWindow = options.window ?? window
-    if (!targetWindow.matchMedia) return
+    if (!targetWindow.matchMedia) return undefined
     const mediaQuery = targetWindow.matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => setReducedMotion(mediaQuery.matches)
     mediaQuery.addEventListener('change', update)
-    onCleanup(() => mediaQuery.removeEventListener('change', update))
+    return () => mediaQuery.removeEventListener('change', update)
   })
 
   return reducedMotion

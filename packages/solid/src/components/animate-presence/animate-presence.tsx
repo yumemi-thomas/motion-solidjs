@@ -1,10 +1,28 @@
-import { createComputed, createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js'
+import { children, createRenderEffect, createSignal, onCleanup, onSettled, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { resolveElements, resolveFirst } from '@solid-primitives/refs'
 import { createListTransition, createSwitchTransition } from '@solid-primitives/transition-group'
+import { isServer, registerDelegatedRoot } from '@solidjs/web'
 import { frame } from 'motion-dom'
 import type { PresenceContextProps } from 'motion-dom'
 import { createMotionConfig } from '@/components/motion-config/context'
+import { mountedStates } from '@/core/create-motion'
 import { PresenceContext, provideAnimatePresence } from './presence'
+
+// Solid 2.0 delegates events per render-root. A `<Portal>` (the common modal
+// pattern) renders into `document.body` and registers it as a delegation
+// *container* tied to the owner that created the Portal — but under
+// AnimatePresence that owner is transition-group's re-rooted holding scope,
+// which is not itself a delegated root, so events on portaled content never
+// reach their handlers. Registering `document.body` as a delegated root (once)
+// restores the document-level delegation 1.x relied on. Idempotent;
+// `document.body` outlives the app so it is never unregistered.
+let bodyDelegated = false
+function ensureBodyDelegatedRoot() {
+  if (bodyDelegated || isServer || typeof document === 'undefined') return
+  bodyDelegated = true
+  registerDelegatedRoot(document.body)
+}
 
 export interface AnimatePresenceProps {
   mode?: 'wait' | 'popLayout' | 'sync'
@@ -13,6 +31,7 @@ export interface AnimatePresenceProps {
   custom?: unknown
   onExitComplete?: VoidFunction
   anchorX?: 'left' | 'right'
+  anchorY?: 'top' | 'bottom'
   /**
    * Root element to use when injecting styles, used when mode === `"popLayout"`.
    * This defaults to document.head but can be overridden e.g. for use in shadow DOM.
@@ -35,6 +54,7 @@ function createPopLayout(props: AnimatePresenceProps) {
 
     const parent = element.offsetParent
     const parentWidth = parent instanceof HTMLElement ? parent.offsetWidth || 0 : 0
+    const parentHeight = parent instanceof HTMLElement ? parent.offsetHeight || 0 : 0
     // Use getComputedStyle for sub-pixel widths; offsetWidth/Height round and
     // drift the popped clone off its pre-pop rect. Mirrors upstream PopChild.
     const computedStyle = getComputedStyle(element)
@@ -44,15 +64,21 @@ function createPopLayout(props: AnimatePresenceProps) {
       top: element.offsetTop,
       left: element.offsetLeft,
       right: 0,
+      bottom: 0,
     }
     size.right = parentWidth - size.width - size.left
-    // Emit both `left` and `right` (one measured, the other `auto`) so the
+    size.bottom = parentHeight - size.height - size.top
+    // Emit both sides of each axis (one measured, the other `auto`) so the
     // rule overrides any inline value. Otherwise the over-constraint resolves
-    // by ignoring `right` and the popped clone drifts off-position.
+    // by ignoring the far side and the popped clone drifts off-position.
     const x =
       props.anchorX === 'left'
         ? `left: ${size.left}px !important; right: auto`
         : `left: auto !important; right: ${size.right}px`
+    const y =
+      props.anchorY === 'bottom'
+        ? `top: auto !important; bottom: ${size.bottom}px`
+        : `top: ${size.top}px !important; bottom: auto`
 
     const elementPopId = `pop-${popId++}`
     element.dataset.motionPopId = elementPopId
@@ -70,7 +96,7 @@ function createPopLayout(props: AnimatePresenceProps) {
       position: absolute !important;
       width: ${size.width}px !important;
       height: ${size.height}px !important;
-      top: ${size.top}px !important;
+      ${y} !important;
       ${x} !important;
       }
       `)
@@ -109,6 +135,7 @@ function collectSubtreeExits(
 }
 
 function createPresenceContainer(props: AnimatePresenceProps) {
+  ensureBodyDelegatedRoot()
   const runExits = new Map<Element, () => Promise<void>>()
   const runEnters = new Map<Element, () => void>()
   const { addPopStyle, removePopStyle } = createPopLayout(props)
@@ -116,9 +143,12 @@ function createPresenceContainer(props: AnimatePresenceProps) {
   // Mirror onExitComplete into a plain variable so the async .then() below
   // can invoke the latest callback without a prop read in an async scope.
   let latestOnExitComplete: VoidFunction | undefined
-  createComputed(() => {
-    latestOnExitComplete = props.onExitComplete
-  })
+  createRenderEffect(
+    () => props.onExitComplete,
+    (onExitComplete) => {
+      latestOnExitComplete = onExitComplete
+    },
+  )
 
   // motion-dom's presence context shape — features (drag, layout, animate)
   // still consume this; we plumb our scope through.
@@ -157,6 +187,17 @@ function createPresenceContainer(props: AnimatePresenceProps) {
         latestOnExitComplete?.()
         return Promise.resolve()
       }
+      // Snapshot the layout tree BEFORE popping the exiting node (which reflows
+      // its siblings). Under Solid 2.0's batched flush the reactive getSnapshot
+      // calls otherwise land *after* `addPopStyle`'s reflow, so the sibling /
+      // container layout animations would snapshot post-collapse positions as
+      // their "old" state and animate from a wrong origin (dragging the pinned
+      // exiting element). Forcing the exiting node's snapshot here runs
+      // `willUpdateLayoutTree` against the pre-pop layout.
+      for (const [el] of exiting) {
+        const handle = mountedStates.get(el)
+        handle?.getSnapshot(handle.options, false)
+      }
       if (root instanceof HTMLElement) addPopStyle(root)
       return Promise.all(exiting.map((pair) => pair[1]())).then(() => {
         for (const [el] of exiting) runExits.delete(el)
@@ -184,7 +225,11 @@ function createPresenceContainer(props: AnimatePresenceProps) {
 
   provideAnimatePresence(ctx)
 
-  onMount(() => setMounted(true))
+  // Block body: onSettled rejects a non-cleanup return value, and the setter
+  // returns its new value.
+  onSettled(() => {
+    setMounted(true)
+  })
 
   onCleanup(() => {
     runExits.clear()
@@ -227,8 +272,13 @@ type TransitionBranchProps = {
 }
 
 function SwitchTransitionBranch(props: TransitionBranchProps) {
+  // Memoize children so element identity is stable across re-renders. Reading
+  // `props.children` re-evaluates the children JSX (the getter re-runs),
+  // minting fresh DOM nodes each time; `children()` resolves them once and
+  // caches, so the transition tracks identity instead of churning the list.
+  const resolved = children(() => props.children)
   // resolveFirst gives a bare DOM element accessor; SSR-safe (null until refs fire).
-  const first = resolveFirst(() => props.children)
+  const first = resolveFirst(() => resolved())
   // Wrap in a fragment so the JSX type-checks; returning the accessor directly
   // works at runtime but fails JSX.Element type at the call site.
   const rendered = createSwitchTransition(first, {
@@ -241,7 +291,12 @@ function SwitchTransitionBranch(props: TransitionBranchProps) {
 }
 
 function ListTransitionBranch(props: TransitionBranchProps) {
-  const elements = resolveElements(() => props.children)
+  // Memoize children so element identity is stable across re-renders (see
+  // SwitchTransitionBranch). Without this, every render mints fresh DOM nodes
+  // for the static siblings, so the list transition sees the whole list churn
+  // (removed=a,b,c added=a,c) instead of just the one element that toggled.
+  const resolved = children(() => props.children)
+  const elements = resolveElements(() => resolved())
   const list = () => {
     const els = elements()
     if (!els) return []

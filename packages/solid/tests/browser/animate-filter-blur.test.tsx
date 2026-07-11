@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { animate } from 'motion'
 import { wait } from './helpers'
@@ -11,7 +11,7 @@ describe('animate() filter blur (#3102)', () => {
     const [reanimated, setReanimated] = createSignal(false)
 
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const anim = animate(ref, { filter: ['blur(10px)', 'blur(0px)'] }, { duration: 0.3 })
         anim.then(() => {
           setDone(true)

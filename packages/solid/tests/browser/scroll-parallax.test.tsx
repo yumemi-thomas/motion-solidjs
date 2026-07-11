@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { animate, scroll } from 'motion'
 import { wait } from './helpers'
@@ -19,7 +19,7 @@ afterEach(() => {
 describe('scroll-parallax', () => {
   it('parallax sentinels track scroll position', async () => {
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const distance = 400
         document.querySelectorAll('.img-container').forEach((section) => {
           const mainThreadSentinel = section.querySelector(

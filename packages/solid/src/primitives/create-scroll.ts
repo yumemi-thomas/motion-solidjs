@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from 'solid-js'
+import { createEffect } from 'solid-js'
 import {
   type AccelerateConfig,
   type AnimationPlaybackControlsWithThen,
@@ -99,28 +99,37 @@ export function createScroll(options: MaybeAccessor<CreateScrollOptions> = {}) {
     values.scrollYProgress.accelerate = makeAccelerateConfig('y', options)
   }
 
-  createEffect(() => {
-    if (isSSR) {
-      return
-    }
-    const { container, target, ...rest } = resolveAccessor(options)
-    const cleanup = scroll(
-      (_progress, { x, y }) => {
-        values.scrollX.set(x.current)
-        values.scrollXProgress.set(x.progress)
-        values.scrollY.set(y.current)
-        values.scrollYProgress.set(y.progress)
-      },
-      {
-        ...rest,
-        container: getElement(container),
-        target: getElement(target),
-      },
-    )
-    onCleanup(() => {
-      cleanup()
-    })
-  })
+  // Split effect (Solid 2.0): the compute phase tracks the `options` getter and
+  // returns its resolved value. Element resolution (`getElement`) and the
+  // imperative `scroll(...)` subscription happen in the apply phase — which
+  // runs after ref callbacks have assigned `container` / `target`, whereas the
+  // compute phase runs eagerly at creation, before the element refs exist.
+  createEffect(
+    () => {
+      if (isSSR) return undefined
+      return resolveAccessor(options)
+    },
+    (resolved) => {
+      if (!resolved) return undefined
+      const { container, target, ...rest } = resolved
+      const cleanup = scroll(
+        (_progress, { x, y }) => {
+          values.scrollX.set(x.current)
+          values.scrollXProgress.set(x.progress)
+          values.scrollY.set(y.current)
+          values.scrollYProgress.set(y.progress)
+        },
+        {
+          ...rest,
+          container: getElement(container),
+          target: getElement(target),
+        },
+      )
+      return () => {
+        cleanup()
+      }
+    },
+  )
 
   return values
 }

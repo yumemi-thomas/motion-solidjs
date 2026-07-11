@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, onSettled, Show } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { scroll } from 'motion'
 import { wait } from './helpers'
@@ -19,7 +19,7 @@ describe('scroll() dynamic content', () => {
     const [showExtra, setShowExtra] = createSignal(false)
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const unsub = scroll(
           (p) => {
             progressEl.textContent = String(p)
@@ -33,10 +33,10 @@ describe('scroll() dynamic content', () => {
           { trackContentSize: true },
         )
         const t = setTimeout(() => setShowExtra(true), 500)
-        onCleanup(() => {
+        return () => {
           unsub()
           clearTimeout(t)
-        })
+        }
       })
       return (
         <>

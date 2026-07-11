@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { animate, pipe } from 'motion'
 import { wait } from './helpers'
@@ -23,13 +23,13 @@ describe('animate() x read transform value', () => {
       background: 'red',
     }
     const { unmount } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         const cleanup = pipe(
           testAnimation('.translate', { x: 200, y: 200 }),
           testAnimation('.rotate', { rotate: 100 }),
           testAnimation('.scale', { scale: 4 }),
         ) as () => void
-        onCleanup(cleanup)
+        return cleanup
       })
       return (
         <div>

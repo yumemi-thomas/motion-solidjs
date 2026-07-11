@@ -121,6 +121,13 @@ export function createProjection(state: MotionHandle): void {
     if (state.element && !state.element.isConnected) {
       state.onConnected(() => {
         if (!projection) return
+        // Reset any active projection transform before this forced measurement.
+        // Under Solid 2.0 the connect poll can fire while a shared-layoutId
+        // crossfade is already transforming the element, so a raw `updateLayout`
+        // would measure the transformed (visual) box instead of its true layout
+        // box. Resetting first measures the untransformed layout; the crossfade
+        // transform re-applies on the next frame.
+        projection.resetTransform()
         projection.isLayoutDirty = true
         projection.updateLayout()
       })

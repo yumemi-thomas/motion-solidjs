@@ -15,7 +15,7 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { frame, motionValue, stagger } from 'motion-dom'
 import type { Variants } from 'motion-dom'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Motion, MotionConfig, motion } from '@/components'
 import {
@@ -431,7 +431,7 @@ describe('animate prop as variant', () => {
       function Component() {
         const a = motionValue(0)
         const b = motionValue(0)
-        onMount(() =>
+        onSettled(() =>
           a.on('change', (latest: number) => {
             if (latest >= 1 && b.get() === 0) resolve(true)
           }),
@@ -464,7 +464,7 @@ describe('animate prop as variant', () => {
       function Component() {
         const a = motionValue(0)
         const b = motionValue(0)
-        onMount(() =>
+        onSettled(() =>
           a.on('change', (latest: number) => {
             if (latest >= 1 && b.get() === 0) resolve(true)
           }),
@@ -497,7 +497,7 @@ describe('animate prop as variant', () => {
       function Component() {
         const a = motionValue(0)
         const b = motionValue(0)
-        onMount(() =>
+        onSettled(() =>
           a.on('change', (latest: number) => {
             if (latest >= 1 && b.get() === 0) resolve(true)
           }),

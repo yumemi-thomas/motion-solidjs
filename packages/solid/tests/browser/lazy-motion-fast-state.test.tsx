@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LazyMotion, m } from '@/components'
 import { domAnimation } from '@/features'
@@ -18,7 +18,7 @@ describe('LazyMotion with fast state changes', () => {
     let boxRef!: HTMLDivElement
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         setTimeout(() => setIsVisible(true), 5)
       })
       return (

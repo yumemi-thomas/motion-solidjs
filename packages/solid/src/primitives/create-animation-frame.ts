@@ -1,5 +1,5 @@
 import { cancelFrame, frame, type FrameData } from 'motion-dom'
-import { createEffect, onCleanup } from 'solid-js'
+import { createEffect } from 'solid-js'
 import { createMotionConfig } from '@/components/motion-config/context'
 
 export type FrameCallback = (timestamp: number, delta: number) => void
@@ -21,15 +21,18 @@ export function createAnimationFrame(callback: FrameCallback) {
   const config = createMotionConfig()
   let initialTimestamp = 0
 
-  createEffect(() => {
-    if (config().isStatic) return
+  createEffect(
+    () => config().isStatic,
+    (isStatic) => {
+      if (isStatic) return undefined
 
-    const provideTimeSinceStart = ({ timestamp, delta }: FrameData) => {
-      if (!initialTimestamp) initialTimestamp = timestamp
-      callback(timestamp - initialTimestamp, delta)
-    }
+      const provideTimeSinceStart = ({ timestamp, delta }: FrameData) => {
+        if (!initialTimestamp) initialTimestamp = timestamp
+        callback(timestamp - initialTimestamp, delta)
+      }
 
-    frame.update(provideTimeSinceStart, true)
-    onCleanup(() => cancelFrame(provideTimeSinceStart))
-  })
+      frame.update(provideTimeSinceStart, true)
+      return () => cancelFrame(provideTimeSinceStart)
+    },
+  )
 }

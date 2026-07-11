@@ -1,7 +1,7 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { buildHTMLStyles, motionValue, visualElementStore } from 'motion-dom'
 import type { HTMLRenderState } from 'motion-dom'
-import { createRoot, createSignal, onMount } from 'solid-js'
+import { createRoot, createSignal, flush, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Motion, motion } from '@/components'
 import { mountedStates } from '@/core/create-motion'
@@ -45,8 +45,9 @@ describe('additional framer source-unit parity', () => {
   })
 
   // packages/framer-motion/src/motion/__tests__/unmount-motion-value.test.tsx
-  // describe("motion value lifecycle on unmount (#3315)") — isAnimating() stays true after unmount.
-  it('motion value animation survives unmount until auto-stop frame', async () => {
+  // describe("motion value lifecycle on unmount (#3315)"). Shared setup for
+  // the three-part lifecycle contract asserted below.
+  async function mountAnimatingBox() {
     const [shown, setShown] = createSignal(true)
     let node: HTMLElement | undefined
 
@@ -70,8 +71,57 @@ describe('additional framer source-unit parity', () => {
     const x = handle?.visualElement?.getValue('x')
     if (!x) throw new Error('Expected x MotionValue')
     expect(x.isAnimating()).toBe(true)
-    setShown(false)
+    // Force the pending removal to commit so `x` is observed post-unmount.
+    const unmountBox = () => {
+      setShown(false)
+      flush()
+    }
+    return { x, unmountBox }
+  }
+
+  // upstream: "does not synchronously stop animations on VE-owned motion values"
+  it('motion value animation is not stopped synchronously on unmount', async () => {
+    const { x, unmountBox } = await mountAnimatingBox()
+    unmountBox()
+    // Pre-#3315 this would be false: VE.unmount called value.stop()
+    // synchronously and killed the animation. It must stay true so a remount
+    // that re-subscribes within the same frame can pick the animation up.
     expect(x.isAnimating()).toBe(true)
+  })
+
+  // upstream: "deferred auto-stop fires on next frame when nothing resubscribes"
+  it('deferred auto-stop fires on the next frame when nothing resubscribes', async () => {
+    const { x, unmountBox } = await mountAnimatingBox()
+    unmountBox()
+    expect(x.isAnimating()).toBe(true)
+
+    // With no listener attached, the deferred auto-stop runs on the next
+    // frame and the animation is cleaned up — the path that prevents leaks
+    // for genuinely permanent unmounts.
+    await wait(50)
+    expect(x.isAnimating()).toBe(false)
+  })
+
+  // upstream: "animation can survive an unmount-then-resubscribe within a single frame"
+  it('animation survives an unmount-then-resubscribe within a single frame', async () => {
+    const { x, unmountBox } = await mountAnimatingBox()
+    unmountBox()
+
+    // Simulate a remount re-establishing a change listener before the
+    // deferred auto-stop callback runs.
+    const stopListening = x.on('change', () => {})
+
+    // Wait long enough for the deferred auto-stop frame to have fired.
+    await wait(50)
+
+    // Because a listener is present the auto-stop must skip, and the value
+    // should still be ticking.
+    expect(x.isAnimating()).toBe(true)
+    const valueAfterResubscribe = x.get()
+    await wait(50)
+    expect(x.get()).not.toBe(valueAfterResubscribe)
+
+    stopListening()
   })
 
   // No standalone upstream test; visualElementStore is exercised within unmount-motion-value.test.tsx.
@@ -101,8 +151,8 @@ describe('additional framer source-unit parity', () => {
     await createRoot(async (dispose) => {
       const source = motionValue(0)
       const spring = createSpring(source, { stiffness: 1000, damping: 100 })
-      // Retarget from onMount so the change lands after createSpring's attach effect.
-      onMount(() => source.set(100))
+      // Retarget from onSettled so the change lands after createSpring's attach effect.
+      onSettled(() => source.set(100))
       await wait(100)
       expect(spring.get()).toBeGreaterThan(0)
       dispose()

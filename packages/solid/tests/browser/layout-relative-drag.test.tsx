@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { cyDrag, nextFrame } from '../features/gestures/drag-test-utils'
@@ -46,7 +46,7 @@ describe('Relative projection targets: Drag', () => {
     const [state, setState] = createSignal(true)
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         setState(!state())
       })
       return (

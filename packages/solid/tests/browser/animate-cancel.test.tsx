@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { createAnimate } from '@/primitives/create-animate'
 import { wait } from './helpers'
@@ -9,9 +9,9 @@ describe('animation.cancel()', () => {
     function App() {
       const [scope, animate] = createAnimate<HTMLDivElement>()
 
-      onMount(() => {
+      onSettled(() => {
         const controls = animate(scope(), { opacity: 0 }, { duration: 2 })
-        onCleanup(() => {
+        return () => {
           try {
             controls.cancel()
           } catch (e) {
@@ -19,7 +19,7 @@ describe('animation.cancel()', () => {
             if (el) el.innerHTML = 'error'
             console.error(e)
           }
-        })
+        }
       })
 
       return (

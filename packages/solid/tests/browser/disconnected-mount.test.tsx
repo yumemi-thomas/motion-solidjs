@@ -1,4 +1,4 @@
-import { render as solidRender } from 'solid-js/web'
+import { render as solidRender } from '@solidjs/web'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Motion } from '@/components'
 

@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, onSettled, Show } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { scroll } from 'motion'
 import { wait } from './helpers'
@@ -23,7 +23,7 @@ describe('scroll() dynamic content (element-scoped)', () => {
     const [progress, setProgress] = createSignal(0)
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const unsub = scroll((p) => setProgress(p), {
           source: scroller,
           // `trackContentSize` is declared on `ScrollInfoOptions` but not
@@ -35,10 +35,10 @@ describe('scroll() dynamic content (element-scoped)', () => {
           trackContentSize: true,
         })
         const t = setTimeout(() => setShowExtra(true), 500)
-        onCleanup(() => {
+        return () => {
           unsub()
           clearTimeout(t)
-        })
+        }
       })
 
       const spacer = { height: `${height}px` }

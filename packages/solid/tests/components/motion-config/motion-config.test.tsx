@@ -1,5 +1,6 @@
 import { render } from '@solidjs/testing-library'
 import { motionValue } from 'motion-dom'
+import { untrack } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { Motion } from '@/components/motion-max'
 import { delay } from '#tests/utils'
@@ -12,7 +13,7 @@ describe('MotionConfig', () => {
 
     function Consumer() {
       const config = createMotionConfig()
-      reducedMotion = config().reducedMotion
+      reducedMotion = untrack(() => config().reducedMotion)
       return null
     }
 
@@ -31,8 +32,10 @@ describe('MotionConfig', () => {
 
     function Consumer() {
       const config = createMotionConfig()
-      nonce = config().nonce
-      reducedMotion = config().reducedMotion
+      untrack(() => {
+        nonce = config().nonce
+        reducedMotion = config().reducedMotion
+      })
       return null
     }
 

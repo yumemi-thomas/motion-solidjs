@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createAnimate } from '@/primitives/create-animate'
 import { wait } from './helpers'
@@ -17,7 +17,7 @@ describe('createAnimate WAAPI interruption', () => {
     render(() => {
       const [scope, animate] = createAnimate<HTMLDivElement>()
 
-      onMount(() => {
+      onSettled(() => {
         const el = scope()!
         startLeft = el.getBoundingClientRect().left
 
@@ -44,12 +44,12 @@ describe('createAnimate WAAPI interruption', () => {
           setResult(String(Math.round(minLeft - startLeft)))
         }, 2000)
 
-        onCleanup(() => {
+        return () => {
           tracking = false
           clearTimeout(t0)
           clearTimeout(t1)
           clearTimeout(t2)
-        })
+        }
       })
 
       return (

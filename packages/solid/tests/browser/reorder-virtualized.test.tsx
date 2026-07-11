@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createMemo, createSignal, For, onCleanup, onMount } from 'solid-js'
+import { createMemo, createSignal, For, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Reorder } from '@/components/reorder'
 import { cyDrag, nextFrame } from '../features/gestures/drag-test-utils'
@@ -21,10 +21,10 @@ function Fixture() {
   const [scrollTop, setScrollTop] = createSignal(0)
   const containerHeight = 300
 
-  onMount(() => {
+  onSettled(() => {
     const onScroll = () => setScrollTop(scrollRef.scrollTop)
     scrollRef.addEventListener('scroll', onScroll, { passive: true })
-    onCleanup(() => scrollRef.removeEventListener('scroll', onScroll))
+    return () => scrollRef.removeEventListener('scroll', onScroll)
   })
 
   const virtualWindow = createMemo(() => {

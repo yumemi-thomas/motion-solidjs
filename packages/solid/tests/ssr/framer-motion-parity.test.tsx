@@ -1,5 +1,6 @@
 import { motionValue } from 'motion-dom'
-import { renderToString } from 'solid-js/web'
+import { renderToString } from '@solidjs/web'
+import type { JSX } from '@solidjs/web'
 import { describe, expect, it } from 'vitest'
 import { AnimatePresence, Reorder, motion } from '@/components'
 
@@ -104,5 +105,81 @@ describe('SSR parity (framer-motion) — known gaps vs motion/react', () => {
       </Reorder.Group>
     ))
     expect(html).toContain('draggable="false"')
+  })
+})
+
+describe('SSR parity (framer-motion) — long tail', () => {
+  // framer: motion.create(Fragment) with the full grab-bag of motion props
+  // renders without throwing. Solid has no Fragment *component*, so the
+  // faithful analogue is motion.create over a component that renders only
+  // its children (no DOM element of its own, no ref target).
+  it("doesn't throw when rendering a Fragment-like child component", () => {
+    const FragmentLike = (props: { children?: JSX.Element }) => <>{props.children}</>
+    const MotionFragment = motion.create(FragmentLike)
+    const html = renderToString(() => (
+      <MotionFragment
+        initial={{ x: 100 }}
+        whileTap={{ opacity: 0 }}
+        drag
+        layout
+        layoutId="a"
+        style={{ opacity: 1 }}
+      />
+    ))
+    expect(typeof html).toBe('string')
+  })
+
+  // framer: '<div tabindex="0"></div>' — onTapStart alone must make the
+  // element keyboard-focusable (render.test.tsx covers whileTap/onTap).
+  it('sets tabindex="0" when onTapStart is set', () => {
+    const html = renderToString(() => <motion.div onTapStart={() => {}} />)
+    expect(html).toMatch(/tabindex="0"/i)
+  })
+})
+
+describe('SSR parity (framer-motion) — Reorder', () => {
+  // framer: '<ul style="overflow-anchor:none"><li draggable="false"
+  // style="z-index:unset;transform:none;-webkit-touch-callout:none;
+  // -webkit-user-select:none;user-select:none;touch-action:pan-x"></li></ul>'
+  it('renders ul/li with touch-scroll-disabling styles', () => {
+    const html = renderToString(() => (
+      <Reorder.Group onReorder={() => {}} values={[0]}>
+        <Reorder.Item value="a" />
+      </Reorder.Group>
+    ))
+    expect(html).toMatch(/<ul[^>]*style="[^"]*overflow-anchor:none/)
+    expect(html).toMatch(/<li[^>]*draggable="false"/)
+    expect(html).toMatch(/<li[^>]*style="[^"]*z-index:unset/)
+    expect(html).toMatch(/<li[^>]*style="[^"]*touch-action:pan-x/)
+    expect(html).toMatch(/<li[^>]*style="[^"]*user-select:none/)
+    expect(html).toMatch(/<li[^>]*style="[^"]*-webkit-touch-callout:none/)
+  })
+
+  // framer: '<ul style="overflow-anchor:none"><li style="z-index:unset;
+  // transform:none"></li></ul>' — no touch/drag scaffolding when the item
+  // opts out of the built-in drag listener.
+  it("doesn't render touch-scroll-disabling styles when dragListener={false}", () => {
+    const html = renderToString(() => (
+      <Reorder.Group onReorder={() => {}} values={[0]}>
+        <Reorder.Item value="a" dragListener={false} />
+      </Reorder.Group>
+    ))
+    expect(html).toMatch(/<li[^>]*style="[^"]*z-index:unset/)
+    expect(html).not.toContain('touch-action')
+    expect(html).not.toContain('user-select')
+    expect(html).not.toContain('draggable')
+  })
+
+  // framer: same markup with <div>s when `as` overrides the default ul/li.
+  it('honors the `as` prop on Group and Item', () => {
+    const html = renderToString(() => (
+      <Reorder.Group as="div" onReorder={() => {}} values={[0]}>
+        <Reorder.Item as="div" value="a" />
+      </Reorder.Group>
+    ))
+    expect(html).not.toContain('<ul')
+    expect(html).not.toContain('<li')
+    expect(html).toMatch(/<div[^>]*style="[^"]*overflow-anchor:none/)
+    expect(html).toMatch(/<div[^>]*draggable="false"[^>]*style="[^"]*touch-action:pan-x/)
   })
 })

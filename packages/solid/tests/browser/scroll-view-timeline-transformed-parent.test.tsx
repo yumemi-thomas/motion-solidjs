@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onCleanup, onMount, untrack } from 'solid-js'
+import { onSettled, untrack } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { MotionValue } from 'motion-dom'
 import { scroll } from 'motion'
@@ -43,7 +43,7 @@ describe('createScroll + transformed ancestor (regression for #3658)', () => {
       offset: ['start start', 'end end'],
     })
 
-    onMount(() => {
+    onSettled(() => {
       // 2-arg callback forces the JS scrollInfo path.
       const unsub = scroll(
         (_progress, info) => {
@@ -54,7 +54,7 @@ describe('createScroll + transformed ancestor (regression for #3658)', () => {
           offset: ['start start', 'end end'],
         },
       )
-      onCleanup(unsub)
+      return unsub
     })
 
     const words = () => props.text.split(' ')

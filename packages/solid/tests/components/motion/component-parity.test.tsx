@@ -6,7 +6,7 @@
 // DOM, multi-declaration supported with jest-dom's all/any semantics).
 // React `<StrictMode>` has no Solid equivalent, so those cases render normally.
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, flush, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { motion } from '@/components'
 import { nextFrame } from '../../features/gestures/drag-test-utils'
@@ -93,7 +93,7 @@ describe('motion component rendering and styles', () => {
     let motionRef!: HTMLDivElement
 
     const Component = () => {
-      onMount(() => {
+      onSettled(() => {
         if (vanillaRef != null) hasVanillaRef = true
         if (motionRef != null) hasMotionRef = true
       })
@@ -105,6 +105,7 @@ describe('motion component rendering and styles', () => {
       )
     }
     render(() => <Component />)
+    flush()
     expect(hasVanillaRef).toBe(true)
     expect(hasMotionRef).toBe(true)
   })
@@ -148,7 +149,7 @@ describe('motion component rendering and styles', () => {
     let ref!: HTMLButtonElement
     const element = await new Promise<Element>((resolve) => {
       const Component = () => {
-        onMount(() => resolve(ref))
+        onSettled(() => resolve(ref))
         return <motion.button type="submit" ref={(el) => (ref = el)} />
       }
       render(() => <Component />)
@@ -273,13 +274,15 @@ describe('motion component rendering and styles', () => {
       const Component = () => {
         const [open, setOpen] = createSignal(false)
         let divRef!: HTMLDivElement
-        onMount(async () => {
-          setOpen(true)
-          await new Promise((resolve) => setTimeout(resolve, 1500))
-          const firstSize = divRef?.getBoundingClientRect().width || 0
-          setOpen(false)
-          const secondSize = divRef?.getBoundingClientRect().width || 0
-          r(Math.abs(firstSize - secondSize))
+        onSettled(() => {
+          void (async () => {
+            setOpen(true)
+            await new Promise((resolve) => setTimeout(resolve, 1500))
+            const firstSize = divRef?.getBoundingClientRect().width || 0
+            setOpen(false)
+            const secondSize = divRef?.getBoundingClientRect().width || 0
+            r(Math.abs(firstSize - secondSize))
+          })()
         })
         return (
           <motion.div layout="size">

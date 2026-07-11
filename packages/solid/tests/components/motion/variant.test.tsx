@@ -1,7 +1,7 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue, stagger } from 'motion-dom'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createSignal, For, onMount } from 'solid-js'
+import { createSignal, For, onSettled } from 'solid-js'
 import { Motion } from '@/components'
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -149,7 +149,7 @@ describe('animate prop as variant', () => {
         const a = motionValue(0)
         const b = motionValue(0)
 
-        onMount(() => {
+        onSettled(() => {
           a.on('change', (latest) => {
             if (latest >= 1 && b.get() === 0) {
               resolve(true)

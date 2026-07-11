@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import type { MotionValue } from 'motion-dom'
 
 export interface RowValueProps<T> {
@@ -20,10 +20,10 @@ export interface RowValueProps<T> {
 export default function RowValue<T>(props: RowValueProps<T>) {
   const [value, setValue] = createSignal<T>()
 
-  onMount(() => {
+  onSettled(() => {
     setValue(() => props.value.get())
     const unsubscribe = props.value.on('change', (next) => setValue(() => next))
-    onCleanup(unsubscribe)
+    return unsubscribe
   })
 
   return <>{String(value() ?? '')}</>

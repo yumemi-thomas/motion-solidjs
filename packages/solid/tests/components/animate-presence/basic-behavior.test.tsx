@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue } from 'motion-dom'
-import { createSignal, Show } from 'solid-js'
+import { createSignal, flush, Show } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AnimatePresence, motion } from '@/components'
 import { delay } from '#tests/utils'
@@ -52,6 +52,7 @@ describe('AnimatePresence — initial & passthrough', () => {
     expect(firstChild?.style.backgroundColor).toBe('red')
 
     setColor('green')
+    flush()
     expect(container.querySelector('div')).toBe(firstChild)
     expect(firstChild?.style.backgroundColor).toBe('green')
   })

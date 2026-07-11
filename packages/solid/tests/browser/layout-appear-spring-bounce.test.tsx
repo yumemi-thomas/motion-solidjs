@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onMount, onCleanup } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { animate } from 'motion'
 import { motionValue } from 'motion-dom'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -33,7 +33,7 @@ describe('Time-defined spring with inherited velocity', () => {
     let trackerEl: HTMLDivElement | undefined
 
     function Fixture() {
-      onMount(() => {
+      onSettled(() => {
         // Simulate WAAPI handoff: inject velocity as if the appear animation
         // was stopped mid-flight (sampleDelta=10ms gives ~5/s upward velocity).
         const sampleDelta = 10
@@ -66,10 +66,10 @@ describe('Time-defined spring with inherited velocity', () => {
           }
         })
 
-        onCleanup(() => {
+        return () => {
           unsubOpacity()
           unsubScale()
-        })
+        }
       })
 
       return (

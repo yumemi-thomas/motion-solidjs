@@ -1,6 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue } from 'motion-dom'
-import { onMount } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMotionValueEvent } from '@/primitives'
 
@@ -48,9 +47,7 @@ describe('createMotionValueEvent', () => {
 
     let unlisten: (() => void) | undefined
     render(() => {
-      onMount(() => {
-        unlisten = createMotionValueEvent(x, 'change', onChange)
-      })
+      unlisten = createMotionValueEvent(x, 'change', onChange)
       return null
     })
 

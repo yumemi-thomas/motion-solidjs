@@ -205,10 +205,12 @@ function createRangeTransform<O>(
   if (isAccessor(inputRange)) {
     const bridge = motionValue(0)
 
-    createEffect(() => {
-      inputRange()
-      bridge.set(bridge.get() + 1)
-    })
+    createEffect(
+      () => inputRange(),
+      () => {
+        bridge.set(bridge.get() + 1)
+      },
+    )
 
     return createListTransform([input, bridge], ([latest]) =>
       transform(inputRange(), [...outputRange], options)(invariantNumber(latest)),

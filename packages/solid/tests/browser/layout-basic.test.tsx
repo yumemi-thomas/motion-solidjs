@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createEffect, createSignal, on } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motionValue } from 'motion-dom'
 import { motion } from '@/components'
@@ -257,13 +257,11 @@ describe('Layout animation', () => {
       // after 50ms (to trigger the "same target" re-measure). Lives inside
       // the render callback so the render's createRoot owns it.
       createEffect(
-        on(
-          state,
-          (s) => {
-            if (s === 1) setTimeout(() => setState(2), 50)
-          },
-          { defer: true },
-        ),
+        () => state(),
+        (s) => {
+          if (s === 1) setTimeout(() => setState(2), 50)
+        },
+        { defer: true },
       )
       return (
         <>
@@ -315,13 +313,11 @@ describe('Layout animation', () => {
 
     render(() => {
       createEffect(
-        on(
-          state,
-          (s) => {
-            if (s === 1) setTimeout(() => setState(2), 50)
-          },
-          { defer: true },
-        ),
+        () => state(),
+        (s) => {
+          if (s === 1) setTimeout(() => setState(2), 50)
+        },
+        { defer: true },
       )
       return (
         <>

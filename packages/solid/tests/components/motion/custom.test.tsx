@@ -39,10 +39,13 @@ describe('motion.create()', () => {
     const BaseComponent = (
       props: Props & { animate?: unknown; ref?: (el: HTMLDivElement) => void },
     ) => {
-      createRenderEffect(() => {
-        animate = props.animate
-        foo = props.foo
-      })
+      createRenderEffect(
+        () => ({ animate: props.animate, foo: props.foo }),
+        (captured) => {
+          animate = captured.animate
+          foo = captured.foo
+        },
+      )
       return <div ref={props.ref} />
     }
     const MotionComponent = motion.create(BaseComponent)
@@ -57,10 +60,13 @@ describe('motion.create()', () => {
     const BaseComponent = (
       props: Props & { animate?: unknown; ref?: (el: HTMLDivElement) => void },
     ) => {
-      createRenderEffect(() => {
-        animate = props.animate
-        foo = props.foo
-      })
+      createRenderEffect(
+        () => ({ animate: props.animate, foo: props.foo }),
+        (captured) => {
+          animate = captured.animate
+          foo = captured.foo
+        },
+      )
       return <div ref={props.ref} />
     }
     const MotionComponent = motion.create(BaseComponent, { forwardMotionProps: true })
@@ -74,9 +80,12 @@ describe('motion.create()', () => {
     const BaseComponent = (
       props: Props & { children?: unknown; ref?: (el: HTMLDivElement) => void },
     ) => {
-      createRenderEffect(() => {
-        children = props.children
-      })
+      createRenderEffect(
+        () => props.children,
+        (value) => {
+          children = value
+        },
+      )
       return <div ref={props.ref} />
     }
     const MotionComponent = motion.create(BaseComponent)
@@ -98,6 +107,19 @@ describe('motion.create()', () => {
     )
     const MotionComponent = motion.create(BaseComponent)
     render(() => <MotionComponent foo>{(() => <div />) as unknown as JSX.Element}</MotionComponent>)
+  })
+})
+
+describe('motion component cache', () => {
+  // Ported from motion/react: packages/framer-motion/src/components/utils/
+  // __tests__/tag-proxy.test.tsx "Cache works correctly". The proxy and
+  // motion.create share one per-renderer cache for string tags, so repeated
+  // access must hand back the identical component (identity, not just shape —
+  // a fresh component per access would remount on every render).
+  it('returns the same component for the same tag', () => {
+    expect(motion.div).toBe(motion.div)
+    expect(motion.create('div')).toBe(motion.div)
+    expect(motion.create('span')).toBe(motion.create('span'))
   })
 })
 

@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from 'solid-js'
+import { createEffect } from 'solid-js'
 import {
   type FollowValueOptions,
   type MotionValue,
@@ -12,6 +12,14 @@ import { type MaybeAccessor, isAccessor, resolveAccessor } from '@/types'
 import { bridgeAccessor } from '@/primitives/bridge-accessor'
 
 type AnyResolvedKeyframe = string | number
+
+/**
+ * `createSpring` config: spring physics plus `skipInitialAnimation` (jump to
+ * the first source change instead of animating to it). Mirrors upstream
+ * `useSpring`'s `SpringOptions & Pick<FollowValueOptions, 'skipInitialAnimation'>`.
+ */
+export type CreateSpringOptions = SpringOptions &
+  Pick<FollowValueOptions, 'skipInitialAnimation'>
 
 /**
  * Normalises a follow `source` into something `attachFollow` can track. A
@@ -51,14 +59,15 @@ export function createFollowValue<T extends AnyResolvedKeyframe>(
   const resolved = resolveFollowSource(source)
   const value = motionValue(isMotionValue(resolved) ? resolved.get() : resolved)
 
-  let cleanup: VoidFunction | undefined
-
-  createEffect(() => {
-    cleanup = attachFollow(value, resolved, resolveAccessor(options))
-    onCleanup(() => {
-      cleanup?.()
-    })
-  })
+  createEffect(
+    () => resolveAccessor(options),
+    (resolvedOptions) => {
+      const cleanup = attachFollow(value, resolved, resolvedOptions)
+      return () => {
+        cleanup?.()
+      }
+    },
+  )
 
   return value
 }
@@ -90,25 +99,28 @@ export function createFollowValue<T extends AnyResolvedKeyframe>(
  */
 export function createSpring(
   source: MaybeAccessor<number> | MotionValue<number>,
-  config?: MaybeAccessor<SpringOptions>,
+  config?: MaybeAccessor<CreateSpringOptions>,
 ): MotionValue<number>
 export function createSpring(
   source: MaybeAccessor<string> | MotionValue<string>,
-  config?: MaybeAccessor<SpringOptions>,
+  config?: MaybeAccessor<CreateSpringOptions>,
 ): MotionValue<string>
 export function createSpring(
   source: MaybeAccessor<string | number> | MotionValue<string> | MotionValue<number>,
-  config: MaybeAccessor<SpringOptions> = {},
+  config: MaybeAccessor<CreateSpringOptions> = {},
 ) {
   const resolved = resolveFollowSource(source)
   const value = motionValue(isMotionValue(resolved) ? resolved.get() : resolved)
 
-  createEffect(() => {
-    const cleanup = attachFollow(value, resolved, { type: 'spring', ...resolveAccessor(config) })
-    onCleanup(() => {
-      cleanup?.()
-    })
-  })
+  createEffect(
+    () => resolveAccessor(config),
+    (resolvedConfig) => {
+      const cleanup = attachFollow(value, resolved, { type: 'spring', ...resolvedConfig })
+      return () => {
+        cleanup?.()
+      }
+    },
+  )
 
   return value
 }

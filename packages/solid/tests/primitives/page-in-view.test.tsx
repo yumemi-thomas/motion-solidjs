@@ -1,4 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
+import { flush } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPageInView } from '@/primitives/create-page-in-view'
 
@@ -33,9 +34,11 @@ describe('createPageInView', () => {
     })
 
     setDocumentHidden(true)
+    flush()
     expect(inView!()).toBe(false)
 
     setDocumentHidden(false)
+    flush()
     expect(inView!()).toBe(true)
   })
 

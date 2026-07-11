@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onCleanup, onMount, untrack } from 'solid-js'
+import { createSignal, onSettled, untrack } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { frameData, scroll } from 'motion'
 import { wait } from './helpers'
@@ -15,7 +15,7 @@ describe('scroll() callbacks', () => {
     const [error, setError] = createSignal('')
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         let prevFrameStamp = 0
         const unsub = scroll((p) => {
           setProgress(p)
@@ -24,7 +24,7 @@ describe('scroll() callbacks', () => {
           }
           prevFrameStamp = frameData.timestamp
         })
-        onCleanup(unsub)
+        return unsub
       })
       return (
         <>

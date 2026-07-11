@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { scroll } from 'motion'
 import { wait } from './helpers'
@@ -14,7 +14,7 @@ describe('scroll() full height target', () => {
     const [progress, setProgress] = createSignal(0.5)
     render(() => {
       let section!: HTMLElement
-      onMount(() => {
+      onSettled(() => {
         scroll((p) => setProgress(p), { target: section })
       })
       return (

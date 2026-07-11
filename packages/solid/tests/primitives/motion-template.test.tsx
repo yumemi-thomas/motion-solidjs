@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue, type MotionValue } from 'motion-dom'
-import { createRoot, createSignal, onMount } from 'solid-js'
+import { createRoot, createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { createMotionTemplate } from '@/primitives'
@@ -33,7 +33,7 @@ describe('createMotionTemplate', () => {
     const transform = createMotionTemplate`translateX(${x}px) translateY(${y}px)`
 
     const { container } = render(() => {
-      onMount(() => {
+      onSettled(() => {
         x.set(10)
       })
       return <motion.div style={{ transform: transform.get() }} />
@@ -58,7 +58,9 @@ describe('createMotionTemplate', () => {
       const transform = createMotionTemplate`translateX(${() => n()}px) scale(${2})`
 
       render(() => {
-        onMount(() => setN(10))
+        onSettled(() => {
+          setN(10)
+        })
         return <motion.div style={{ transform: transform.get() }} />
       })
 
@@ -76,7 +78,7 @@ describe('createMotionTemplate', () => {
       const transform = createMotionTemplate`translateX(${x}px) translateY(${() => y()}px)`
 
       render(() => {
-        onMount(() => {
+        onSettled(() => {
           x.set(10)
           setY(20)
         })

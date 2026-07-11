@@ -1,5 +1,5 @@
 import { render } from '@solidjs/testing-library'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { createAnimate } from '@/primitives/create-animate'
 import { wait } from './helpers'
@@ -16,7 +16,7 @@ describe('animate() sequence with spring defaultTransition (#3158)', () => {
 
     const { unmount } = render(() => {
       const [scope, animate] = createAnimate<HTMLDivElement>()
-      onMount(() => {
+      onSettled(() => {
         animate(
           [
             ['#box-a', { x: [0, 20], y: [0, 20] }],

@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, onMount, Show } from 'solid-js'
-import { render as solidRender } from 'solid-js/web'
+import { createSignal, getOwner, onSettled, runWithOwner, Show } from 'solid-js'
+import { render as solidRender } from '@solidjs/web'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AnimatePresence, motion } from '@/components'
 import { wait } from './helpers'
@@ -41,17 +41,37 @@ const boxStyle = {
 
 function ShadowApp(props: { position?: 'static' | 'relative' }) {
   let host!: HTMLDivElement
+  const [state, setState] = createSignal(true)
+  // Capture the component's (non-leaf) owner in the body. We need both the
+  // post-connection timing of `onSettled` AND the ability to call
+  // `solidRender` (which calls `createRoot`). `onSettled` is a leaf owner, so
+  // `createRoot` inside it throws PRIMITIVE_IN_FORBIDDEN_SCOPE; running the
+  // mount under the captured component owner via `runWithOwner` both lifts
+  // that restriction and keeps the inner root disposed with the component.
+  const owner = getOwner()
 
-  onMount(() => {
+  // The 1.x version used `onMount`, which runs after the element is connected
+  // to the document — required so the shadow host has real layout geometry
+  // for motion's layout-projection baseline. A `ref` callback fires before
+  // connection (geometry would be zero), so use `onSettled` for the timing.
+  // `solidRender` calls `flush()` internally, which is forbidden inside the
+  // `onSettled` execution context (not reentrant there); defer it one
+  // microtask so we run outside that context but still after connection.
+  // Running under the captured component owner keeps the inner render root
+  // disposed with the component and allows `createRoot`.
+  onSettled(() => {
+    queueMicrotask(() => runWithOwner(owner, () => mountShadow(host)))
+  })
+
+  const mountShadow = (host: HTMLDivElement) => {
     const shadowRoot = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
-    const [state, setState] = createSignal(true)
     const itemStyle =
       props.position === 'relative'
         ? { ...boxStyle, position: 'relative' as const, top: '100px', left: '100px' }
         : boxStyle
 
     // Render the AnimatePresence subtree into the shadow root. We use
-    // `solid-js/web`'s `render` directly because `@solidjs/testing-library`'s
+    // `@solidjs/web`'s `render` directly because `@solidjs/testing-library`'s
     // `render(ui, options)` only accepts options as its second argument —
     // it would ignore a bare element and silently mount into document.body.
     // solidRender's signature is `render(code, element)` and a ShadowRoot is
@@ -89,7 +109,7 @@ function ShadowApp(props: { position?: 'static' | 'relative' }) {
       ),
       shadowRoot as unknown as Node & ParentNode,
     )
-  })
+  }
 
   return <div id="shadow" ref={(el) => (host = el)} />
 }

@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createMemo } from 'solid-js'
+import { createMemo, flush } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMotionValue, createMotionValueSignal } from '@/primitives'
 
@@ -27,6 +27,7 @@ describe('createMotionValueSignal', () => {
     expect(wrapper.getByTestId('out').textContent).toBe('0')
 
     x.set(21)
+    flush()
     expect(wrapper.getByTestId('out').textContent).toBe('42')
   })
 

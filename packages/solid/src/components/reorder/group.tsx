@@ -1,5 +1,5 @@
-import type { JSX } from 'solid-js'
-import { createComputed, createEffect, splitProps } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createEffect, createRenderEffect, omit } from 'solid-js'
 import { invariant } from '@/utils/is'
 import { Motion } from '@/components/motion-max'
 import { reorderContextProvider } from './context'
@@ -27,9 +27,12 @@ export interface SolidReorderGroupProps<V> extends ReorderGroupProps<V> {
  * ```
  */
 export default function Group<V>(props: SolidReorderGroupProps<V>) {
-  createEffect(() => {
-    invariant(Boolean(props.values), 'Reorder.Group must be provided a values prop')
-  })
+  createEffect(
+    () => props.values,
+    (values) => {
+      invariant(Boolean(values), 'Reorder.Group must be provided a values prop')
+    },
+  )
 
   let order: Array<ItemData<V>> = []
   let isReordering = false
@@ -37,13 +40,15 @@ export default function Group<V>(props: SolidReorderGroupProps<V>) {
   const axis = () => props.axis ?? 'y'
 
   // Reset local order when `values` changes from outside (not from our own
-  // reorder). createComputed runs in Solid's pure phase, BEFORE render
-  // effects fire, so the order signal is up to date by the time downstream
-  // bindings read it.
-  createComputed(() => {
-    props.values
-    if (!isReordering) order = []
-  })
+  // reorder). createRenderEffect runs in Solid's render phase, BEFORE the
+  // batched createEffect callbacks fire, so `order` is reset by the time
+  // downstream bindings read it (the 2.0 replacement for createComputed).
+  createRenderEffect(
+    () => props.values,
+    () => {
+      if (!isReordering) order = []
+    },
+  )
 
   reorderContextProvider({
     axis,
@@ -90,7 +95,7 @@ export default function Group<V>(props: SolidReorderGroupProps<V>) {
     },
   })
 
-  const [, rest] = splitProps(props, ['axis', 'values', 'onReorder', 'as', 'children', 'style'])
+  const rest = omit(props, 'axis', 'values', 'onReorder', 'as', 'children', 'style')
 
   return (
     <Motion

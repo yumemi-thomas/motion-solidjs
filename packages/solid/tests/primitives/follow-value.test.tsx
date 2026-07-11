@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue, type MotionValue } from 'motion-dom'
-import { createSignal, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createFollowValue, createMotionValueEvent } from '@/primitives'
 import { delay } from '#tests/utils'
@@ -71,7 +71,7 @@ describe('createFollowValue — tracks source changes', () => {
       // Defer the set until after the createEffect inside createFollowValue
       // has attached, otherwise the change fires before the follower
       // subscribes and nothing animates.
-      onMount(() => {
+      onSettled(() => {
         source.set(100)
       })
       return null
@@ -126,7 +126,9 @@ describe('createFollowValue — accessor source', () => {
       setN = _setN
       follower = createFollowValue(() => n())
       follower.on('change', (v) => samples.push(v))
-      onMount(() => setN(100))
+      onSettled(() => {
+        setN(100)
+      })
       return null
     })
 
@@ -151,7 +153,7 @@ describe('createFollowValue — animation events', () => {
       createMotionValueEvent(follower, 'animationStart', () => {
         started = true
       })
-      onMount(() => {
+      onSettled(() => {
         source.set(100)
       })
       return null
@@ -174,7 +176,7 @@ describe('createFollowValue — animation events', () => {
       createMotionValueEvent(follower, 'animationComplete', () => {
         completed = true
       })
-      onMount(() => {
+      onSettled(() => {
         source.set(100)
       })
       return null

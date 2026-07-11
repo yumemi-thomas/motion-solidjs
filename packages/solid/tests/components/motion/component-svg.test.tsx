@@ -140,6 +140,66 @@ describe('SVG', () => {
     expectStyle(gElement, 'transform: translate(50px, 50px)')
   })
 
+  // Ported from motion/react: packages/framer-motion/src/render/svg/__tests__/
+  // use-props.test.ts. The port has no useSVGProps hook — the routing lives in
+  // motion-dom's buildSVGAttrs — so the same contract is asserted through a
+  // rendered element: CSS motion-path properties must land in `style`, never
+  // become SVG attributes.
+  it('keeps offsetDistance as a CSS style, not an SVG attribute', async () => {
+    const wrapper = render(() => (
+      <svg>
+        <motion.circle
+          data-testid="circle"
+          initial={{ offsetDistance: '50%', offsetPath: "path('M 0 0 L 100 100')" }}
+        />
+      </svg>
+    ))
+    await nextFrame()
+
+    const el = wrapper.getByTestId('circle')
+    expect(el.getAttribute('offsetDistance')).toBeNull()
+    expect(el.getAttribute('offset-distance')).toBeNull()
+    expect(el.getAttribute('offsetPath')).toBeNull()
+    expect(el.getAttribute('offset-path')).toBeNull()
+    expect(el.style.getPropertyValue('offset-distance')).toBe('50%')
+    expect(el.style.getPropertyValue('offset-path')).toBe("path('M 0 0 L 100 100')")
+  })
+
+  it('keeps all CSS motion path properties as styles', async () => {
+    const wrapper = render(() => (
+      <svg>
+        <motion.rect
+          data-testid="rect"
+          initial={{
+            offsetDistance: '25%',
+            offsetPath: "path('M 0 0 L 100 100')",
+            offsetRotate: 'auto',
+            offsetAnchor: 'center',
+          }}
+        />
+      </svg>
+    ))
+    await nextFrame()
+
+    const el = wrapper.getByTestId('rect')
+    for (const attr of [
+      'offsetDistance',
+      'offset-distance',
+      'offsetPath',
+      'offset-path',
+      'offsetRotate',
+      'offset-rotate',
+      'offsetAnchor',
+      'offset-anchor',
+    ]) {
+      expect(el.getAttribute(attr)).toBeNull()
+    }
+    expect(el.style.getPropertyValue('offset-distance')).toBe('25%')
+    expect(el.style.getPropertyValue('offset-path')).toBe("path('M 0 0 L 100 100')")
+    expect(el.style.getPropertyValue('offset-rotate')).toBe('auto')
+    expect(el.style.getPropertyValue('offset-anchor')).toBe('center')
+  })
+
   it('animates viewBox', async () => {
     const wrapper = render(() => (
       <motion.svg

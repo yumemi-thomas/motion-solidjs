@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createSignal, Show } from 'solid-js'
-import { render } from 'solid-js/web'
+import { render } from '@solidjs/web'
 import { AnimatePresence, motion } from '@/components'
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))

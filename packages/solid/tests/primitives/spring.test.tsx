@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { motionValue, type MotionValue } from 'motion-dom'
-import { createRoot, createSignal, onMount } from 'solid-js'
+import { createRoot, createSignal, onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createSpring } from '@/primitives'
 import { delay } from '#tests/utils'
@@ -48,7 +48,7 @@ describe('createSpring — reactive accessor source', () => {
       value.on('change', (v) => samples.push(v))
       // Defer the signal change until after the bridge + attach effects
       // have run, otherwise the retarget fires before the spring subscribes.
-      onMount(() => {
+      onSettled(() => {
         setN(100)
       })
       return null
@@ -70,11 +70,34 @@ describe('createSpring — reactive accessor source', () => {
       const [n, _setN] = createSignal(0)
       setN = _setN
       value = createSpring(() => n(), { stiffness: 1000, damping: 50 })
-      onMount(() => setN(100))
+      onSettled(() => {
+        setN(100)
+      })
       return null
     })
 
     await delay(800)
     expect(value.get()).toBeCloseTo(100, 0)
+  })
+
+  // Ported from upstream use-spring.test.tsx "skips animation on first source
+  // change when skipInitialAnimation is true" (scroll-restoration case: the
+  // source jumps once before any animation ran; the spring must jump with it,
+  // emitting no intermediate values).
+  it('skips animation on first source change when skipInitialAnimation is true', async () => {
+    const source = motionValue(0)
+    const output: number[] = []
+
+    render(() => {
+      const spring = createSpring(source, { skipInitialAnimation: true })
+      spring.on('change', (v) => output.push(Math.round(v)))
+      onSettled(() => {
+        source.set(100)
+      })
+      return null
+    })
+
+    await delay(150)
+    expect(output).toEqual([100])
   })
 })

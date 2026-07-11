@@ -32,9 +32,12 @@ describe('Layout animation: Instant layout undo', () => {
     render(() => {
       // Mirror React `useLayoutEffect(() => { if (state===false) setState(true) }, [state])`
       // — synchronously revert state inside the reactive scope.
-      createEffect(() => {
-        if (state() === false) setState(true)
-      })
+      createEffect(
+        () => state(),
+        (s) => {
+          if (s === false) setState(true)
+        },
+      )
       return (
         <motion.div
           id="box"

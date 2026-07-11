@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { createLayoutGroupProvider, type LayoutGroupProps } from '@/primitives/create-layout-group'
 
 export interface SolidLayoutGroupProps extends LayoutGroupProps {

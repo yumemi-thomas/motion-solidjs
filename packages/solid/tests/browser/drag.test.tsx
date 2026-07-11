@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { cyDrag, drag, nextFrame, pointerUp } from '../features/gestures/drag-test-utils'
@@ -37,7 +37,9 @@ function mount(opts: Opts = {}) {
   const y = opts.isPercentage ? `${opts.y}%` : (opts.y ?? 0)
 
   const r = render(() => {
-    onMount(() => window.scrollTo(0, 100))
+    onSettled(() => {
+      window.scrollTo(0, 100)
+    })
     return (
       <div style={{ height: '2000px', 'padding-top': '100px' }}>
         <motion.div

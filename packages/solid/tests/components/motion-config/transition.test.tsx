@@ -1,9 +1,11 @@
 import { render } from '@solidjs/testing-library'
+import { motionValue } from 'motion-dom'
 import type { Transition } from 'motion-dom'
-import { createSignal } from 'solid-js'
+import { createSignal, flush } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import MotionConfig from '@/components/motion-config/motion-config'
 import { createMotionConfig } from '@/components/motion-config/context'
+import { motion } from '@/components'
 
 // Port of upstream `MotionConfig.test.tsx`. Walks the transition-inheritance
 // rules:
@@ -46,6 +48,7 @@ describe('MotionConfig transition propagation', () => {
       </MotionConfig>
     ))
 
+    flush()
     expect(result.getByTestId(consumerId).textContent).toBe('spring')
   })
 
@@ -58,9 +61,11 @@ describe('MotionConfig transition propagation', () => {
       </MotionConfig>
     ))
 
+    flush()
     expect(result.getByTestId(consumerId).textContent).toBe('spring')
 
     setType('tween')
+    flush()
     expect(result.getByTestId(consumerId).textContent).toBe('tween')
   })
 
@@ -73,10 +78,38 @@ describe('MotionConfig transition propagation', () => {
       </MotionConfig>
     ))
 
+    flush()
     const transition = JSON.parse(result.getByTestId(consumerId).textContent!)
     expect(transition.delay).toBe(0.5)
     expect(transition.type).toBeUndefined()
     expect(transition.duration).toBeUndefined()
+  })
+
+  // Ported from motion/react: packages/framer-motion/src/motion/__tests__/
+  // motion-context.test.tsx "transition is overridden by component prop".
+  // Drives a live animation: per-value transitions on the component must win
+  // over the MotionConfig transition — the config makes x instant and y slow,
+  // the component flips that, so on the first update y (instant on the
+  // component) is already at target while x (slow on the component) is not.
+  it('transition defined on a component overrides MotionConfig transition in a live animation', async () => {
+    const x = motionValue(0)
+    const y = motionValue(0)
+
+    const [xAtFirstUpdate, yAtFirstUpdate] = await new Promise<[number, number]>((resolve) => {
+      render(() => (
+        <MotionConfig transition={{ x: { type: false }, y: { duration: 1 } }}>
+          <motion.div
+            animate={{ x: 100, y: 100 }}
+            style={{ x, y }}
+            transition={{ y: { type: false }, x: { duration: 1 } }}
+            onUpdate={() => resolve([x.get(), y.get()])}
+          />
+        </MotionConfig>
+      ))
+    })
+
+    expect(xAtFirstUpdate).not.toBe(100)
+    expect(yAtFirstUpdate).toBe(100)
   })
 })
 
@@ -93,6 +126,7 @@ describe('MotionConfig transition `inherit` keyword', () => {
       </MotionConfig>
     ))
 
+    flush()
     const transition = JSON.parse(result.getByTestId(consumerId).textContent!)
     expect(transition.type).toBe('spring')
     expect(transition.duration).toBe(1)
@@ -108,6 +142,7 @@ describe('MotionConfig transition `inherit` keyword', () => {
       </MotionConfig>
     ))
 
+    flush()
     const transition = JSON.parse(result.getByTestId(consumerId).textContent!)
     expect(transition).not.toHaveProperty('inherit')
   })
@@ -123,6 +158,7 @@ describe('MotionConfig transition `inherit` keyword', () => {
       </MotionConfig>
     ))
 
+    flush()
     const transition = JSON.parse(result.getByTestId(consumerId).textContent!)
     expect(transition.type).toBe('spring')
     expect(transition.duration).toBe(2)
@@ -142,6 +178,7 @@ describe('MotionConfig transition `inherit` keyword', () => {
       </MotionConfig>
     ))
 
+    flush()
     const transition = JSON.parse(result.getByTestId(consumerId).textContent!)
     expect(transition.type).toBe('spring')
     expect(transition.duration).toBe(1)

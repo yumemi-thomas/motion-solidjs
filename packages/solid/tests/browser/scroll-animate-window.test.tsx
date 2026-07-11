@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { animate, animateMini, scroll } from 'motion'
 import { motionValue } from 'motion-dom'
@@ -17,7 +17,7 @@ describe('scroll() animation — window', () => {
   it('updates animation on first frame, before scroll event', async () => {
     const progress = motionValue(0)
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const a = scroll(
           animate('#color', {
             x: [0, 100],
@@ -27,11 +27,11 @@ describe('scroll() animation — window', () => {
         )
         const b = scroll(animateMini('#color', { color: ['#000', '#fff'] }))
         const c = scroll(animate(progress, 100))
-        onCleanup(() => {
+        return () => {
           a()
           b()
           c()
-        })
+        }
       })
       return (
         <>
@@ -61,7 +61,7 @@ describe('scroll() animation — window', () => {
   it('drives main-thread + WAAPI animations through scroll', async () => {
     const progress = motionValue(0)
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const a = scroll(
           animate('#color', {
             x: [0, 100],
@@ -71,11 +71,11 @@ describe('scroll() animation — window', () => {
         )
         const b = scroll(animateMini('#color', { color: ['#000', '#fff'] }))
         const c = scroll(animate(progress, 100))
-        onCleanup(() => {
+        return () => {
           a()
           b()
           c()
-        })
+        }
       })
       return (
         <>

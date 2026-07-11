@@ -33,6 +33,7 @@ type Anchor = 'left' | 'right'
 interface PopAppProps {
   position?: Position
   anchorX?: Anchor
+  anchorY?: 'top' | 'bottom'
   layoutContainer?: boolean
 }
 
@@ -62,7 +63,7 @@ function PopApp(props: PopAppProps) {
 
   const toggle = () => setState(!state())
   const children = (
-    <AnimatePresence anchorX={anchorX()} mode="popLayout">
+    <AnimatePresence anchorX={anchorX()} anchorY={props.anchorY} mode="popLayout">
       <motion.div
         id="a"
         layout
@@ -337,3 +338,42 @@ void expectBbox
 
 runTests(false)
 runTests(true)
+
+// Ported from upstream: anchorY="bottom" pins the exiting element by its
+// distance to the container's BOTTOM edge. When the sibling collapse shrinks
+// the container, a bottom-anchored popped element moves up with the bottom
+// edge (a top-anchored one would hold its original top). Static container so
+// the collapse reflows instantly.
+describe('AnimatePresence popLayout with anchorY="bottom"', () => {
+  function relBbox(el: HTMLElement) {
+    const container = document.getElementById('container') as HTMLElement
+    const bbox = el.getBoundingClientRect()
+    const cbox = container.getBoundingClientRect()
+    return {
+      top: bbox.top - cbox.top,
+      left: bbox.left - cbox.left,
+      width: bbox.width,
+      height: bbox.height,
+    }
+  }
+
+  it('pins the exiting element to the container bottom', async () => {
+    render(() => <PopApp anchorY="bottom" />)
+    await wait(50)
+
+    const padding = 100
+    const b0 = document.getElementById('b') as HTMLElement
+    expect(relBbox(b0)).toEqual({ top: padding + 100, left: padding, width: 100, height: 100 })
+
+    // b exits: pre-pop container is 500px tall, so b is measured at
+    // bottom: 200. The collapse shrinks the container to 400px, so the
+    // bottom-anchored b re-resolves to top: 100 (container-relative).
+    clickContainer()
+    await wait(100)
+
+    const b1 = document.getElementById('b') as HTMLElement
+    const c1 = document.getElementById('c') as HTMLElement
+    expect(relBbox(b1)).toEqual({ top: padding, left: padding, width: 100, height: 100 })
+    expect(relBbox(c1)).toEqual({ top: padding + 100, left: padding, width: 100, height: 100 })
+  })
+})

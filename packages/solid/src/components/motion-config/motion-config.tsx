@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { createMemo } from 'solid-js'
 import { resolveTransition } from 'motion-dom'
 import { createMotionConfig, defaultConfig, motionConfigInjectionKey } from './context'
@@ -35,14 +35,14 @@ export default function MotionConfig(props: SolidMotionConfigProps) {
     reducedMotion: props.reducedMotion ?? defaultConfig.reducedMotion,
     nonce: props.nonce ?? parentConfig().nonce,
     isStatic: props.isStatic ?? parentConfig().isStatic,
+    skipAnimations: props.skipAnimations ?? parentConfig().skipAnimations,
     // Inherit parent's transformPagePoint unless overridden. Consumed by
     // pan/drag via visualElement.getTransformPagePoint().
     transformPagePoint: props.transformPagePoint ?? parentConfig().transformPagePoint,
   }))
 
-  return (
-    <motionConfigInjectionKey.Provider value={config}>
-      {props.children}
-    </motionConfigInjectionKey.Provider>
-  )
+  // Solid 2.0 context-as-provider: reference the context object through a
+  // capitalized binding so JSX treats it as a component, not a host element.
+  const MotionConfigProvider = motionConfigInjectionKey
+  return <MotionConfigProvider value={config}>{props.children}</MotionConfigProvider>
 }

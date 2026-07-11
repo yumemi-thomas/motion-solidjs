@@ -22,20 +22,22 @@ export function createLazyMotionFeatureWatcher(
   handle: MotionHandle,
   lazyMotionContext: LazyMotionContext,
 ) {
-  createEffect(() => {
-    const bundle = lazyMotionContext.features()
-    if (!bundle.features && !bundle.renderer) return
-    if (bundle.machinery) {
-      installMotionMachinery(bundle.machinery)
-    }
-    if (bundle.features) {
-      installFeatureDefinitions(bundle.features, bundle.projection)
-    }
-    if (bundle.renderer) {
-      handle.initVisualElement(bundle.renderer)
-    }
-    handle.updateFeatures()
-  })
+  createEffect(
+    () => lazyMotionContext.features(),
+    (bundle) => {
+      if (!bundle.features && !bundle.renderer) return
+      if (bundle.machinery) {
+        installMotionMachinery(bundle.machinery)
+      }
+      if (bundle.features) {
+        installFeatureDefinitions(bundle.features, bundle.projection)
+      }
+      if (bundle.renderer) {
+        handle.initVisualElement(bundle.renderer)
+      }
+      handle.updateFeatures()
+    },
+  )
 
   return lazyMotionContext
 }

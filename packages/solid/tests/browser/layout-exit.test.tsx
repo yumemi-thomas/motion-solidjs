@@ -21,11 +21,14 @@ describe('Layout exit animations', () => {
     // Mirror React `useEffect(() => setVisible(!visible), [])` — flip
     // once on mount.
     const App = () => {
-      createEffect(() => {
-        // Defer to a microtask so the initial render lands first,
-        // matching React's post-commit useEffect timing.
-        queueMicrotask(() => setVisible(false))
-      })
+      createEffect(
+        () => {},
+        () => {
+          // Defer to a microtask so the initial render lands first,
+          // matching React's post-commit useEffect timing.
+          queueMicrotask(() => setVisible(false))
+        },
+      )
       return (
         <AnimatePresence>
           <Show when={visible()}>

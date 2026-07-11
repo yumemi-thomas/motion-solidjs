@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { cyDrag, nextFrame } from '../features/gestures/drag-test-utils'
@@ -34,7 +34,9 @@ afterEach(() => {
 function mount(initialScroll = 300) {
   let constraintsRef!: HTMLDivElement
   return render(() => {
-    onMount(() => window.scrollTo(0, initialScroll))
+    onSettled(() => {
+      window.scrollTo(0, initialScroll)
+    })
     return (
       <div style={{ height: '3000px', margin: '0', padding: '0' }}>
         <div

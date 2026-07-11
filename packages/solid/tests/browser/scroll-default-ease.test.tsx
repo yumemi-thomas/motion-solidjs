@@ -1,5 +1,5 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { onMount, onCleanup } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AnimationOptions } from 'motion-dom'
 import { spring } from 'motion-dom'
@@ -47,7 +47,7 @@ describe('scroll-default-ease', () => {
         )
       }
 
-      onMount(() => {
+      onSettled(() => {
         const dispose = pipe(
           scrollAnimate(scopeDefault, miniAnimateDefault),
           scrollAnimate(scopeEaseOut, miniAnimateEaseOut, { ease: 'easeOut' }),
@@ -67,7 +67,7 @@ describe('scroll-default-ease', () => {
             repeatDelay: 0.0001,
           }),
         ) as VoidFunction
-        onCleanup(() => dispose?.())
+        return () => dispose?.()
       })
 
       const progressStyle = {

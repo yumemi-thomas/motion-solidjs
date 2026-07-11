@@ -12,6 +12,14 @@ const aliases = {
 export default defineConfig({
   plugins: [solid()],
   resolve: { alias: aliases },
+  // Solid 2.0's `development` export condition selects `dist/dev.js`, the build
+  // that emits structured diagnostics. Forcing the dev guards on means the
+  // diagnostics guard in tests/setup.ts has events to assert against (and fail
+  // the test on any non-allowlisted reactive-graph misuse).
+  define: {
+    _SOLID_DEV_: 'true',
+    __DEV__: 'true',
+  },
   test: {
     passWithNoTests: true,
     environment: 'jsdom',
@@ -22,7 +30,8 @@ export default defineConfig({
     projects: [
       {
         plugins: [solid()],
-        resolve: { alias: aliases },
+        // `development` condition → solid-js dev build, so diagnostics fire.
+        resolve: { alias: aliases, conditions: ['development', 'browser'] },
         test: {
           name: 'client',
           environment: 'jsdom',
@@ -88,7 +97,7 @@ export default defineConfig({
         ...Object.keys(pkg.peerDependencies || {}),
         'motion',
         'solid-js',
-        'solid-js/web',
+        '@solidjs/web',
       ],
       output: {
         dir: './dist/v1',

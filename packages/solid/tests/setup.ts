@@ -1,3 +1,12 @@
+import { afterEach, beforeEach } from 'vitest'
+import { DEV } from 'solid-js'
+import { cleanup } from '@solidjs/testing-library'
+import {
+  type DiagnosticEvent,
+  describeDiagnosticEvents,
+  isAllowedDiagnostic,
+} from './utils/diagnostics'
+
 // jsdom doesn't implement IntersectionObserver, ResizeObserver, matchMedia,
 // scrollTo, or a PointerEvent that carries pointer-specific props (happy-dom
 // did). Provide inert defaults so tests that don't specifically exercise them
@@ -91,3 +100,44 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia
 }
+
+// ---------------------------------------------------------------------------
+// GLOBAL DIAGNOSTICS GUARD — always on, every test, no opt-out.
+//
+// Zero-tolerance: any non-allowlisted Solid 2.0 diagnostic is a bug. A
+// STRICT_READ_UNTRACKED warning means a future state change silently won't
+// propagate. Error-severity diagnostics already throw; warning-severity ones
+// (STRICT_READ_UNTRACKED, NO_OWNER_*, …) only LOG, so without this guard they
+// slip through silently. We subscribe for the duration of EACH test and fail
+// it in afterEach if any fired. The only escape hatch is the allowlist in
+// tests/utils/diagnostics-allowlist.ts. Requires the solid-js dev build (the
+// `development` resolve condition + dev defines in vite.config.ts).
+// ---------------------------------------------------------------------------
+let collectedDiagnostics: DiagnosticEvent[] = []
+let unsubscribeDiagnostics: (() => void) | undefined
+
+beforeEach(() => {
+  collectedDiagnostics = []
+  if (DEV === undefined) return
+  unsubscribeDiagnostics = DEV.diagnostics.subscribe((event: DiagnosticEvent) => {
+    if (!isAllowedDiagnostic(event.code)) collectedDiagnostics.push(event)
+  })
+})
+
+afterEach(() => {
+  // Unmount first so cleanup-time diagnostics (e.g. onCleanup misuse) are caught.
+  cleanup()
+  unsubscribeDiagnostics?.()
+  unsubscribeDiagnostics = undefined
+
+  const events = collectedDiagnostics
+  collectedDiagnostics = []
+
+  if (events.length > 0) {
+    throw new Error(
+      `Test emitted ${events.length} unexpected Solid diagnostic(s). ` +
+        `Fix the reactive-graph misuse (move untracked reads into a memo/JSX), ` +
+        `or add the code to the allowlist with justification:\n${describeDiagnosticEvents(events)}`,
+    )
+  }
+})

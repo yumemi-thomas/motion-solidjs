@@ -1,6 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { animate } from 'motion'
-import { onCleanup, onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { wait } from './helpers'
@@ -21,7 +21,7 @@ describe('Unit conversion extended parity', () => {
     let ref!: HTMLDivElement
 
     render(() => {
-      onMount(() => {
+      onSettled(() => {
         const first = animate(
           ref,
           { width: [0, 100], rotate: [0, 45] },
@@ -30,7 +30,7 @@ describe('Unit conversion extended parity', () => {
         first.then(() => {
           animate(ref, { width: '50%' }, { duration: 0.2, ease: 'linear' })
         })
-        onCleanup(() => first.cancel())
+        return () => first.cancel()
       })
 
       return (

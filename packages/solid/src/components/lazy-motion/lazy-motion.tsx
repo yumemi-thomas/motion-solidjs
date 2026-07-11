@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { createEffect, createMemo, createSignal } from 'solid-js'
 import { lazyMotionInjectionKey } from './context'
 import type { FeatureBundle } from '@/features/dom-animation'
@@ -27,30 +27,38 @@ export function LazyMotion(props: LazyMotionProps) {
   const [features, setFeatures] = createSignal<Partial<FeatureBundle>>({})
   const strict = createMemo(() => props.strict ?? false)
 
-  createEffect(() => {
-    const nextFeatures = props.features
+  // Wrap the tracked value in an object: `features` may be a Promise, and in
+  // Solid 2.0 a compute that returns a Promise auto-suspends (the apply would
+  // receive the *resolved* value). LazyMotion drives the async load manually
+  // (setFeatures after resolution), so the raw thenable must reach the apply.
+  createEffect(
+    () => ({ value: props.features }),
+    ({ value: nextFeatures }) => {
+      if (typeof nextFeatures === 'object' && nextFeatures !== null && 'renderer' in nextFeatures) {
+        setFeatures(nextFeatures)
+      } else if (typeof nextFeatures === 'function') {
+        nextFeatures().then((mod) => {
+          setFeatures(mod)
+        })
+      } else if (nextFeatures instanceof Promise) {
+        nextFeatures.then((mod) => {
+          setFeatures(mod)
+        })
+      }
+    },
+  )
 
-    if (typeof nextFeatures === 'object' && 'renderer' in nextFeatures) {
-      setFeatures(nextFeatures)
-    } else if (typeof nextFeatures === 'function') {
-      nextFeatures().then((mod) => {
-        setFeatures(mod)
-      })
-    } else if (nextFeatures instanceof Promise) {
-      nextFeatures.then((mod) => {
-        setFeatures(mod)
-      })
-    }
-  })
-
+  // Solid 2.0 context-as-provider: reference the context object through a
+  // capitalized binding so JSX treats it as a component, not a host element.
+  const LazyMotionProvider = lazyMotionInjectionKey
   return (
-    <lazyMotionInjectionKey.Provider
+    <LazyMotionProvider
       value={{
         features,
         strict,
       }}
     >
       {props.children}
-    </lazyMotionInjectionKey.Provider>
+    </LazyMotionProvider>
   )
 }

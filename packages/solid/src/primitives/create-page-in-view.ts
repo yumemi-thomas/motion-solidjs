@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js'
+import { createSignal, onSettled, type Accessor } from 'solid-js'
 
 /**
  * Reactive accessor for whether the page (browser tab) is currently visible,
@@ -16,7 +16,7 @@ import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js'
 export function createPageInView(): Accessor<boolean> {
   const [isInView, setIsInView] = createSignal(true)
 
-  onMount(() => {
+  onSettled(() => {
     const handleVisibilityChange = () => setIsInView(!document.hidden)
 
     if (document.hidden) {
@@ -24,7 +24,7 @@ export function createPageInView(): Accessor<boolean> {
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
-    onCleanup(() => document.removeEventListener('visibilitychange', handleVisibilityChange))
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   })
 
   return isInView

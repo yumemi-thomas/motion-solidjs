@@ -1,5 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { frame, motionValue } from 'motion-dom'
+import { createSignal, flush } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 
@@ -35,6 +36,30 @@ describe('framer parity — child as MotionValue', () => {
     await nextPostRender()
 
     expect(wrapper.container.firstElementChild?.textContent).toBe('2')
+  })
+
+  // From framer-motion's src/value/__tests__/use-motion-value.test.tsx
+  // "accepts new motion values", adapted to the child position (upstream swaps
+  // a style MotionValue; here one MotionValue child is replaced by another and
+  // the text must re-subscribe to the new value).
+  it('accepts a new motion value swapped in as the sole child', async () => {
+    const first = motionValue(1)
+    const second = motionValue(5)
+    const [child, setChild] = createSignal(first)
+    const wrapper = render(() => <motion.div>{child()}</motion.div>)
+
+    expect(wrapper.container.firstElementChild?.textContent).toBe('1')
+
+    setChild(second)
+    flush()
+    await nextPostRender()
+    expect(wrapper.container.firstElementChild?.textContent).toBe('5')
+
+    // The swapped-in value must be live, and the old one disconnected.
+    first.set(2)
+    second.set(6)
+    await nextPostRender()
+    expect(wrapper.container.firstElementChild?.textContent).toBe('6')
   })
 
   it('updates svg text when the motion value changes', async () => {

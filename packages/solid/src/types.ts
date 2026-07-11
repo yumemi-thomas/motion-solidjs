@@ -11,7 +11,8 @@ import type {
   Variants,
 } from 'motion-dom'
 import type { TransformPoint } from 'motion-utils'
-import type { Accessor, Component, JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import type { Accessor, Component } from 'solid-js'
 
 import type { LayoutGroupState } from '@/components/context'
 import type { MotionConfigState } from '@/components/motion-config/types'

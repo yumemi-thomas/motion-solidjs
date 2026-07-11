@@ -83,7 +83,7 @@ describe('createTransform', () => {
   it('updates when a reactive input range changes', async () => {
     await createRoot(async (dispose) => {
       const x = motionValue(50)
-      const [inputRange, setInputRange] = createSignal([0, 100])
+      const [inputRange, setInputRange] = createSignal([0, 100], { ownedWrite: true })
       const opacity = createTransform(x, inputRange, [0, 1])
 
       expect(opacity.get()).toBe(0.5)
@@ -99,7 +99,7 @@ describe('createTransform', () => {
   it('updates when a reactive input range changes without changing the input value', async () => {
     await createRoot(async (dispose) => {
       const x = motionValue(50)
-      const [inputRange, setInputRange] = createSignal([0, 100])
+      const [inputRange, setInputRange] = createSignal([0, 100], { ownedWrite: true })
       const opacity = createTransform(x, inputRange, [0, 1])
 
       expect(opacity.get()).toBe(0.5)
@@ -342,7 +342,7 @@ describe('createTransform', () => {
     it('supports reactive inputRange with multi-output transforms', async () => {
       await createRoot(async (dispose) => {
         const x = motionValue(50)
-        const [inputRange, setInputRange] = createSignal([0, 100])
+        const [inputRange, setInputRange] = createSignal([0, 100], { ownedWrite: true })
         const result = createTransform(x, inputRange, {
           opacity: [0, 1],
           scale: [0.5, 1],

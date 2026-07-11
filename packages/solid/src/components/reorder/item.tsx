@@ -1,5 +1,5 @@
-import type { JSX } from 'solid-js'
-import { splitProps } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { omit, untrack } from 'solid-js'
 import { invariant } from '@/utils/is'
 import { Motion } from '@/components/motion-max'
 import { createTransform } from '@/primitives/create-transform'
@@ -29,13 +29,17 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
 
   const axis = () => context.axis?.() ?? 'y'
   const userStyle = () => props.style ?? {}
+  // Seed the drag MotionValues once from the initial style (intentional
+  // one-time read — these are driven by the gesture afterwards, not by
+  // `props.style`), so untrack to avoid the 2.0 strict-read warning.
   const point = {
-    x: createDefaultMotionValue(userStyle().x),
-    y: createDefaultMotionValue(userStyle().y),
+    x: createDefaultMotionValue(untrack(() => userStyle().x)),
+    y: createDefaultMotionValue(untrack(() => userStyle().y)),
   }
   const zIndex = createTransform([point.x, point.y], ([x, y]) => (x || y ? 1 : 'unset'))
 
-  const [, rest] = splitProps(props, [
+  const rest = omit(
+    props,
     'value',
     'as',
     'style',
@@ -45,14 +49,17 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
     'onDragEnd',
     'onLayoutMeasure',
     'children',
-  ])
+  )
 
   return (
     <Motion
       as={props.as ?? 'li'}
       // Mirror framer-motion: suppress the native HTML5 drag image so it can't
       // fight the pointer-driven reorder. Omitted when dragging is disabled.
-      draggable={props.dragListener === false ? undefined : false}
+      // `draggable` is an enumerated attribute, not boolean — emit the string
+      // "false" so it serializes (Solid 2.0 drops boolean `false` attrs, which
+      // would otherwise omit it under SSR; framer/React emit draggable="false").
+      draggable={props.dragListener === false ? undefined : 'false'}
       layout={props.layout ?? true}
       layoutDependency={context.values?.()}
       drag={props.drag ?? axis()}

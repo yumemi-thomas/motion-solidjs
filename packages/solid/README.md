@@ -96,6 +96,10 @@ import { motion } from 'motion-solidjs/v1' // Solid 1.x (explicit)
 | `layoutId`        | `layoutId`          | Supported / experimental |
 | `LazyMotion`      | `LazyMotion`        | Supported / experimental |
 
+For the complete list of deliberate differences from motion/react — renamed, adapted, or
+intentionally-omitted APIs, with the rationale and what to use instead — see
+[API-DIVERGENCES.md](./API-DIVERGENCES.md).
+
 ## SSR Notes
 
 The package preserves the existing SSR and hydration behavior from the motion package. Motion components avoid eager child getter evaluation during setup, and first-paint styles are emitted through the same state engine used by `motion.X` components.

@@ -1,6 +1,6 @@
 import { render } from '@solidjs/testing-library'
 import { motionValue } from 'motion-dom'
-import { createSignal } from 'solid-js'
+import { createSignal, flush } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { MotionConfig, motion } from '@/components'
 import type { MotionStyleProps } from '@/types'
@@ -21,8 +21,10 @@ describe('framer parity — style prop', () => {
         <motion.div data-testid="child" style={style()} />
       </MotionConfig>
     ))
+    flush()
     expect(wrapper.getByTestId('child').style.position).toBe('absolute')
     setStyle({})
+    flush()
     expect(wrapper.getByTestId('child').style.position).toBe('')
   })
 

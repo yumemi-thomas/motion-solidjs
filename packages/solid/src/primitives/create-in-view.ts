@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import type { ViewportOptions } from '@/features/gestures/in-view'
 import { inView } from 'motion'
@@ -47,27 +47,33 @@ export function createInView(
   const initialOptions = resolveAccessor(options) ?? {}
   const [isInView, setIsInView] = createSignal(initialOptions.initial ?? false)
 
-  createEffect(() => {
-    const realOptions: CreateInViewOptions = resolveAccessor(options) ?? {}
-    const { once } = realOptions
-    const el = resolveElement(domRef)
-    if (!el || (once && isInView())) {
-      return
-    }
-    const onEnter = () => {
-      setIsInView(true)
-      return once
-        ? undefined
-        : () => {
-            setIsInView(false)
-          }
-    }
-    const cleanup = inView(el, onEnter, {
-      ...realOptions,
-      root: realOptions.root ? resolveAccessor(realOptions.root) : undefined,
-    })
-    onCleanup(cleanup)
-  })
+  // Split effect (Solid 2.0): the compute phase performs the reactive reads
+  // (`options`, the `domRef` element accessor, the `root` accessor, and the
+  // `isInView()` short-circuit), and the apply phase owns the Intersection
+  // Observer subscription. `setIsInView` is only ever called from the observer
+  // callback (outside any tracked scope), so the write is allowed.
+  createEffect(
+    () => {
+      const realOptions: CreateInViewOptions = resolveAccessor(options) ?? {}
+      const el = resolveElement(domRef)
+      const root = realOptions.root ? resolveAccessor(realOptions.root) : undefined
+      return { realOptions, once: realOptions.once, el, root, alreadyInView: isInView() }
+    },
+    ({ realOptions, once, el, root, alreadyInView }) => {
+      if (!el || (once && alreadyInView)) {
+        return undefined
+      }
+      const onEnter = () => {
+        setIsInView(true)
+        return once
+          ? undefined
+          : () => {
+              setIsInView(false)
+            }
+      }
+      return inView(el, onEnter, { ...realOptions, root })
+    },
+  )
 
   return isInView
 }

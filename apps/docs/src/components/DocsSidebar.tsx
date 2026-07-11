@@ -103,11 +103,13 @@ function NavLink(props: { slug: string; title: string; currentSlug?: string }) {
       to="/docs/$slug"
       params={{ slug: props.slug }}
       viewTransition
-      class="relative block rounded-r-md py-1.5 pl-4 pr-3 text-[0.8125rem] transition-colors"
-      classList={{
-        'text-accent font-semibold': active(),
-        'text-fg-muted hover:text-fg': !active(),
-      }}
+      class={[
+        'relative block rounded-r-md py-1.5 pl-4 pr-3 text-[0.8125rem] transition-colors',
+        {
+          'text-accent font-semibold': active(),
+          'text-fg-muted hover:text-fg': !active(),
+        },
+      ]}
     >
       <AnimatePresence>
         <Show when={active()}>

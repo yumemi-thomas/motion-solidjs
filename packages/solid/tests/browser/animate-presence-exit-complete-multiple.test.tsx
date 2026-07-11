@@ -50,7 +50,7 @@ function Boxes(props: { startIndex: number; onDone: () => void }) {
   )
 
   onSettled(() => {
-    if (props.startIndex < maxNum - 1) {
+    if (untrack(() => props.startIndex) < maxNum - 1) {
       setCurrentIndex((idx) => idx + 1)
     }
   })

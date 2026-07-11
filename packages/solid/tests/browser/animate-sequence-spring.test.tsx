@@ -45,7 +45,7 @@ describe('animate() sequence with spring defaultTransition (#3158)', () => {
               'background-color': 'blue',
             }}
           />
-          <input id="result" readOnly value={result()} />
+          <input id="result" readonly value={result()} />
         </div>
       )
     })

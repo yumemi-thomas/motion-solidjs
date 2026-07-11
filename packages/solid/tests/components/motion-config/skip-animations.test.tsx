@@ -18,7 +18,11 @@ describe('MotionConfig skipAnimations', () => {
 
     render(() => (
       <MotionConfig skipAnimations>
-        <motion.div animate={{ opacity: 1, x: 100 }} transition={{ duration: 2 }} style={{ x, opacity }} />
+        <motion.div
+          animate={{ opacity: 1, x: 100 }}
+          transition={{ duration: 2 }}
+          style={{ x, opacity }}
+        />
       </MotionConfig>
     ))
 
@@ -34,7 +38,11 @@ describe('MotionConfig skipAnimations', () => {
 
     render(() => (
       <MotionConfig skipAnimations={false}>
-        <motion.div animate={{ opacity: 1, x: 100 }} transition={{ duration: 2 }} style={{ x, opacity }} />
+        <motion.div
+          animate={{ opacity: 1, x: 100 }}
+          transition={{ duration: 2 }}
+          style={{ x, opacity }}
+        />
       </MotionConfig>
     ))
 

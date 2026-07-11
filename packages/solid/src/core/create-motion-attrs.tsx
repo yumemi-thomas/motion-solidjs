@@ -4,6 +4,7 @@ import type { createVisualElement } from '@/features/dom-animation'
 import type { DefineComponent, Options } from '@/types'
 import { isMotionValue } from 'motion-dom'
 import type { JSX } from '@solidjs/web'
+import { createMemo } from 'solid-js'
 import { createMotion } from './create-motion'
 
 // Motion prop-key allowlist. Lives here (not in `motion.tsx`) to break a
@@ -129,20 +130,21 @@ function createReactiveMotionProps(input: CreateMotionAttrsInput): MotionProps {
     return input
   }
 
+  const resolved = createMemo(input)
   const target: MotionProps = {}
   const handler: ProxyHandler<MotionProps> = {
     get(_, key) {
       if (typeof key === 'symbol') return undefined
-      return input()[key]
+      return resolved()[key]
     },
     has(_, key) {
-      return key in input()
+      return key in resolved()
     },
     ownKeys() {
-      return Reflect.ownKeys(input())
+      return Reflect.ownKeys(resolved())
     },
     getOwnPropertyDescriptor(_, key) {
-      const props = input()
+      const props = resolved()
       if (!(key in props)) return undefined
 
       // Must carry a live accessor — Solid's `splitProps` reads via
@@ -152,7 +154,7 @@ function createReactiveMotionProps(input: CreateMotionAttrsInput): MotionProps {
         configurable: true,
         enumerable: true,
         get() {
-          return typeof key === 'symbol' ? undefined : input()[key]
+          return typeof key === 'symbol' ? undefined : resolved()[key]
         },
       }
     },
@@ -234,13 +236,14 @@ export function createMotionAttrs(
 
   const motionAttrs = (props: CreateMotionAttrsProps = inputProps) => {
     const domAttrs = omitMotionProps(props)
-    const motionProps = state.getProps()
+    const resolvedAttrs = state.getAttrs()
+    const motionProps = state.state.options
 
     // Tap-style props need a focusable target for keyboard activation. Lives
     // in the initial-attrs path because the press feature (which would
     // otherwise set tabindex live) isn't loaded under SSR and skips jsdom
     // environments where motion-dom's `isHTMLElement` check fails.
-    const userTabIndex = 'tabIndex' in props ? props.tabIndex : undefined
+    const userTabIndex = Reflect.get(props, 'tabindex') ?? Reflect.get(props, 'tabIndex')
     const tapTriggered =
       motionProps.whileTap !== undefined ||
       motionProps.onTap !== undefined ||
@@ -250,7 +253,7 @@ export function createMotionAttrs(
     return {
       ...domAttrs,
       ...(options.forwardMotionProps ? motionProps : {}),
-      ...state.getAttrs(),
+      ...resolvedAttrs,
       ...tabIndexInjection,
       ref: (node: RefTarget) => {
         if ('ref' in props) assignRef(props.ref, node)

@@ -46,14 +46,15 @@ export default function SvgPathShapes() {
     <svg viewBox="0 0 600 600" class="h-64 w-64">
       <For each={shapes}>
         {(s) => {
-          const transition = { delay: s.delay, duration: 1.2, ease: 'easeInOut' as const }
-          if (s.kind === 'circle') {
+          const shape = s
+          const transition = { delay: shape.delay, duration: 1.2, ease: 'easeInOut' as const }
+          if (shape.kind === 'circle') {
             return (
               <motion.circle
-                cx={s.cx}
-                cy={s.cy}
-                r={s.r}
-                stroke={s.stroke}
+                cx={shape.cx}
+                cy={shape.cy}
+                r={shape.r}
+                stroke={shape.stroke}
                 initial={initial}
                 animate={animate}
                 transition={transition}
@@ -63,14 +64,14 @@ export default function SvgPathShapes() {
               />
             )
           }
-          if (s.kind === 'line') {
+          if (shape.kind === 'line') {
             return (
               <motion.line
-                x1={s.x1}
-                y1={s.y1}
-                x2={s.x2}
-                y2={s.y2}
-                stroke={s.stroke}
+                x1={shape.x1}
+                y1={shape.y1}
+                x2={shape.x2}
+                y2={shape.y2}
+                stroke={shape.stroke}
                 initial={initial}
                 animate={animate}
                 transition={transition}
@@ -82,12 +83,12 @@ export default function SvgPathShapes() {
           }
           return (
             <motion.rect
-              x={s.x}
-              y={s.y}
-              width={s.w}
-              height={s.h}
-              rx={s.rx}
-              stroke={s.stroke}
+              x={shape.x}
+              y={shape.y}
+              width={shape.w}
+              height={shape.h}
+              rx={shape.rx}
+              stroke={shape.stroke}
               initial={initial}
               animate={animate}
               transition={transition}

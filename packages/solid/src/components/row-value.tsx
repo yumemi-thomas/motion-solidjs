@@ -1,4 +1,4 @@
-import { createSignal, onSettled } from 'solid-js'
+import { createSignal, onSettled, untrack } from 'solid-js'
 import type { MotionValue } from 'motion-dom'
 
 export interface RowValueProps<T> {
@@ -19,10 +19,11 @@ export interface RowValueProps<T> {
  */
 export default function RowValue<T>(props: RowValueProps<T>) {
   const [value, setValue] = createSignal<T>()
+  const motionValue = untrack(() => props.value)
 
   onSettled(() => {
-    setValue(() => props.value.get())
-    const unsubscribe = props.value.on('change', (next) => setValue(() => next))
+    setValue(() => motionValue.get())
+    const unsubscribe = motionValue.on('change', (next) => setValue(() => next))
     return unsubscribe
   })
 

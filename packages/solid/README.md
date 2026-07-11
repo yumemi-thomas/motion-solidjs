@@ -65,13 +65,17 @@ merges user props with motion's, plus a `Provider` for variant context
 propagation. For the tree-shakeable mini bundle, wrap your subtree in
 `<LazyMotion>` and use the `<m.X>` components.
 
-## Versioned subpath
+## Tree-shakeable element subpath
 
-The package exposes the Solid 1.x build under an explicit subpath:
+Like `framer-motion/m`, the `m` subpath exposes static element exports and a
+`create` factory. This lets bundlers retain only the elements a route uses:
 
-```ts
-import { motion } from 'motion-solidjs' // Solid 1.x (default)
-import { motion } from 'motion-solidjs/v1' // Solid 1.x (explicit)
+```tsx
+import * as m from 'motion-solidjs/m'
+
+export function Card() {
+  return <m.div animate={{ opacity: 1 }} />
+}
 ```
 
 ## Compatibility

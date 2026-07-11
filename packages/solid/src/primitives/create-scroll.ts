@@ -1,4 +1,4 @@
-import { createEffect } from 'solid-js'
+import { createEffect, untrack } from 'solid-js'
 import {
   type AccelerateConfig,
   type AnimationPlaybackControlsWithThen,
@@ -93,17 +93,17 @@ function makeAccelerateConfig(
 export function createScroll(options: MaybeAccessor<CreateScrollOptions> = {}) {
   const values = createScrollMotionValues()
 
-  const { target, offset } = resolveAccessor(options)
+  const { target, offset } = untrack(() => resolveAccessor(options))
   if (canAccelerateScroll(target, offset)) {
     values.scrollXProgress.accelerate = makeAccelerateConfig('x', options)
     values.scrollYProgress.accelerate = makeAccelerateConfig('y', options)
   }
 
   // Split effect (Solid 2.0): the compute phase tracks the `options` getter and
-  // returns its resolved value. Element resolution (`getElement`) and the
-  // imperative `scroll(...)` subscription happen in the apply phase — which
-  // runs after ref callbacks have assigned `container` / `target`, whereas the
-  // compute phase runs eagerly at creation, before the element refs exist.
+  // returns its resolved value. Plain callback refs are assigned after this
+  // eager compute, so the apply phase snapshots element accessors after mount.
+  // Those reads are intentionally untracked: reactive option changes still
+  // retrigger the compute phase and rebuild the subscription.
   createEffect(
     () => {
       if (isSSR) return undefined
@@ -121,8 +121,8 @@ export function createScroll(options: MaybeAccessor<CreateScrollOptions> = {}) {
         },
         {
           ...rest,
-          container: getElement(container),
-          target: getElement(target),
+          container: untrack(() => getElement(container)),
+          target: untrack(() => getElement(target)),
         },
       )
       return () => {

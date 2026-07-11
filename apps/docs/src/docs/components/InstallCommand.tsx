@@ -119,12 +119,14 @@ function ManagerTab(props: { id: Manager; label: string; active: boolean; onSele
       <button
         type="button"
         onClick={() => props.onSelect()}
-        aria-selected={props.active}
-        class="relative rounded-md px-2.5 py-1 font-mono text-[0.75rem] transition-colors duration-200"
-        classList={{
-          'text-fg': props.active,
-          'text-fg-muted hover:text-fg': !props.active,
-        }}
+        aria-selected={props.active ? 'true' : 'false'}
+        class={[
+          'relative rounded-md px-2.5 py-1 font-mono text-[0.75rem] transition-colors duration-200',
+          {
+            'text-fg': props.active,
+            'text-fg-muted hover:text-fg': !props.active,
+          },
+        ]}
       >
         {props.label}
       </button>

@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/solid-router'
-import { For, Suspense, type JSX } from 'solid-js'
+import { For, Loading } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { motion } from 'motion-solidjs'
 import { docs, docsByGroup } from '~/docs/registry'
 import { groupLabels } from '~/docs/types'
@@ -186,7 +187,7 @@ function Landing() {
                   class="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition hover:border-accent hover:shadow-soft"
                 >
                   <div class="stage-grad flex aspect-[16/10] items-center justify-center">
-                    <Suspense
+                    <Loading
                       fallback={
                         <div
                           class="h-12 w-12 rounded-md border border-border bg-card/60 shadow-soft"
@@ -195,7 +196,7 @@ function Landing() {
                       }
                     >
                       <ex.Component />
-                    </Suspense>
+                    </Loading>
                   </div>
                   <div class="flex flex-col gap-1 border-t border-border px-3.5 py-3">
                     <span class="text-[0.9375rem] font-bold text-fg">{ex.title}</span>

@@ -3,8 +3,9 @@
 // `props.ref`; `useMotionValue` → `motionValue`. motion.create(Component, opts)
 // and the forwardMotionProps / type:'svg' options exist in the Solid port.
 import { cleanup, render } from '@solidjs/testing-library'
+import type { JSX } from '@solidjs/web'
 import { motionValue } from 'motion-dom'
-import { createRenderEffect, Show, type JSX } from 'solid-js'
+import { createRenderEffect, Show } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { nextFrame } from '../../features/gestures/drag-test-utils'

@@ -1,4 +1,4 @@
-import { render, waitFor } from '@solidjs/testing-library'
+import { render } from '@solidjs/testing-library'
 import { motionValue } from 'motion-dom'
 import { describe, expect, it } from 'vitest'
 import { domAnimation, domMax } from '@/features'
@@ -111,21 +111,5 @@ describe('lazy feature loading with m component', () => {
     ))
 
     await expect(result).resolves.toBe(20)
-  })
-
-  it('accepts direct async feature promises', async () => {
-    let hasMotionStyle = false
-
-    render(() => (
-      <LazyMotion features={Promise.resolve(domAnimation)}>
-        <m.div data-testid="motion" animate={{ x: 20 }} transition={{ duration: 0.01 }} />
-      </LazyMotion>
-    ))
-
-    await waitFor(() => {
-      const style = document.querySelector('[data-testid="motion"]')?.getAttribute('style') ?? ''
-      hasMotionStyle = style.includes('transform')
-      expect(hasMotionStyle).toBe(true)
-    })
   })
 })

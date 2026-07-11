@@ -14,15 +14,18 @@ visibility state needs to drive other logic.
 
 ```tsx
 import { createInView } from 'motion-solidjs'
-import { createSignal, createEffect } from 'solid-js'
+import { createEffect, createSignal } from 'solid-js'
 
 function Section() {
   const [el, setEl] = createSignal<HTMLElement | null>(null)
   const inView = createInView(el, { amount: 0.5, once: true })
 
-  createEffect(() => {
-    if (inView()) trackImpression()
-  })
+  createEffect(
+    () => inView(),
+    (visible) => {
+      if (visible) trackImpression()
+    },
+  )
 
   return <section ref={setEl}>{/* content */}</section>
 }

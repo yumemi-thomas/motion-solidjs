@@ -5,6 +5,7 @@ import { DocsSidebar } from '~/components/DocsSidebar'
 
 export const Route = createFileRoute('/docs')({
   component: DocsLayout,
+  ssr: false,
 })
 
 function DocsLayout() {

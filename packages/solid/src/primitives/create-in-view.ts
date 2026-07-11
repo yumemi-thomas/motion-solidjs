@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect, createSignal, untrack } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import type { ViewportOptions } from '@/features/gestures/in-view'
 import { inView } from 'motion'
@@ -44,7 +44,7 @@ export function createInView(
 ): Accessor<boolean> {
   // Seed from `initial` (resolved once at construction — there's no
   // re-seeding mid-life).
-  const initialOptions = resolveAccessor(options) ?? {}
+  const initialOptions = untrack(() => resolveAccessor(options)) ?? {}
   const [isInView, setIsInView] = createSignal(initialOptions.initial ?? false)
 
   // Split effect (Solid 2.0): the compute phase performs the reactive reads

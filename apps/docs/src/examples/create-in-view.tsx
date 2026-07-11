@@ -31,11 +31,13 @@ export default function UseInViewExample() {
         <div class="px-3">
           <div
             ref={setTarget}
-            class="grid h-24 place-items-center rounded-xl text-xs font-semibold text-white shadow-glow transition-colors duration-300"
-            classList={{
-              'bg-grad-mint': isInView(),
-              'bg-grad-rose': !isInView(),
-            }}
+            class={[
+              'grid h-24 place-items-center rounded-xl text-xs font-semibold text-white shadow-glow transition-colors duration-300',
+              {
+                'bg-grad-mint': isInView(),
+                'bg-grad-rose': !isInView(),
+              },
+            ]}
           >
             {isInView() ? 'in view' : 'out of view'}
           </div>

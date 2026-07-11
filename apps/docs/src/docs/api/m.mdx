@@ -24,6 +24,14 @@ function App() {
 }
 ```
 
+For a static, per-element entry matching `framer-motion/m`, import the subpath:
+
+```tsx
+import * as m from 'motion-solidjs/m'
+
+export const Card = () => <m.div animate={{ opacity: 1 }} />
+```
+
 ## Why `m` instead of `motion`?
 
 Importing `motion` brings the full `domMax` feature set. `m` stays featureless until a

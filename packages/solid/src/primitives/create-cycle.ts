@@ -24,12 +24,13 @@ export type CycleState<T> = [Accessor<T>, Cycle]
 export function createCycle<T>(first: T, ...rest: T[]): CycleState<T> {
   const items = [first, ...rest]
   let index = 0
-  const [item, setItem] = createSignal<T>(first)
+  const [state, setState] = createSignal({ value: first })
 
   const cycle: Cycle = (next?: number) => {
     index = typeof next === 'number' ? next : wrap(0, items.length, index + 1)
-    setItem(() => items[index])
+    setState({ value: items[index] })
   }
 
-  return [item, cycle]
+  // eslint-disable-next-line solid/reactivity -- returned function is the public tracked accessor
+  return [() => state().value, cycle]
 }

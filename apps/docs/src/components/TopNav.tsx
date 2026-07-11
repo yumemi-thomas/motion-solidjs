@@ -51,7 +51,7 @@ export function TopNav() {
           type="button"
           class="md:hidden ml-auto inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-fg-muted"
           aria-label="Open navigation"
-          aria-expanded={mobileOpen()}
+          aria-expanded={mobileOpen() ? 'true' : 'false'}
           onClick={() => setMobileOpen((v) => !v)}
         >
           <svg
@@ -176,11 +176,13 @@ function NavTab(props: { tab: TabDef; active: boolean }) {
       <Link
         to={props.tab.to}
         viewTransition
-        class="relative inline-flex items-center px-3 py-1.5 text-[0.875rem] font-medium transition-colors duration-150"
-        classList={{
-          'text-fg': props.active,
-          'text-fg-muted hover:text-fg': !props.active,
-        }}
+        class={[
+          'relative inline-flex items-center px-3 py-1.5 text-[0.875rem] font-medium transition-colors duration-150',
+          {
+            'text-fg': props.active,
+            'text-fg-muted hover:text-fg': !props.active,
+          },
+        ]}
       >
         {props.tab.label}
       </Link>

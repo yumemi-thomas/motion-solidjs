@@ -1,23 +1,25 @@
 import { Link, createFileRoute, notFound } from '@tanstack/solid-router'
 import { createMemo } from 'solid-js'
-import { MDXProvider } from 'solid-jsx'
+import { Dynamic } from '@solidjs/web'
+import { MDXProvider } from '~/docs/mdx-runtime'
 import { docs, docsBySlug } from '~/docs/registry'
 import { mdxComponents } from '~/docs/mdx-components'
 import { groupLabels } from '~/docs/types'
 
 export const Route = createFileRoute('/docs/$slug')({
   component: DocPage,
+  ssr: false,
   beforeLoad: ({ params }) => {
     if (!docsBySlug.has(params.slug)) throw notFound()
   },
 })
 
 function DocPage() {
-  const { slug } = Route.useParams()()
-  const entry = docsBySlug.get(slug)!
-  const idx = docs.findIndex((d) => d.slug === slug)
-  const prev = createMemo(() => (idx > 0 ? docs[idx - 1] : undefined))
-  const next = createMemo(() => (idx < docs.length - 1 ? docs[idx + 1] : undefined))
+  const params = Route.useParams()
+  const entry = createMemo(() => docsBySlug.get(params().slug)!)
+  const index = createMemo(() => docs.findIndex((doc) => doc.slug === params().slug))
+  const prev = createMemo(() => (index() > 0 ? docs[index() - 1] : undefined))
+  const next = createMemo(() => (index() < docs.length - 1 ? docs[index() + 1] : undefined))
 
   return (
     <article class="mx-auto max-w-[820px] px-4 py-10 sm:px-8 sm:py-14">
@@ -26,14 +28,14 @@ function DocPage() {
           Docs
         </Link>
         <span>/</span>
-        <span>{groupLabels[entry.group]}</span>
+        <span>{groupLabels[entry().group]}</span>
         <span>/</span>
-        <span class="text-fg font-mono">{entry.title}</span>
+        <span class="text-fg font-mono">{entry().title}</span>
       </div>
 
       <div class="docs-prose">
         <MDXProvider components={mdxComponents}>
-          <entry.Component />
+          <Dynamic component={entry().Component} />
         </MDXProvider>
       </div>
 

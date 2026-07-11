@@ -1,5 +1,5 @@
 import { scroll } from 'motion-solidjs'
-import { createSignal, createEffect, onCleanup, For } from 'solid-js'
+import { For, createEffect, createSignal } from 'solid-js'
 
 export const meta = {
   slug: 'scroll-fn-imperative',
@@ -14,9 +14,9 @@ export default function ScrollFnImperativeExample() {
   const [bar, setBar] = createSignal<HTMLDivElement | null>(null)
   const [progress, setProgress] = createSignal(0)
 
-  createEffect(() => {
-    const root = container()
-    const bare = bar()
+  createEffect(
+    () => [container(), bar()] as const,
+    ([root, bare]) => {
     if (!root || !bare) return
 
     const stop = scroll(
@@ -27,8 +27,9 @@ export default function ScrollFnImperativeExample() {
       { container: root },
     )
 
-    onCleanup(() => stop())
-  })
+      return () => stop()
+    },
+  )
 
   return (
     <div class="flex flex-col items-center gap-2">

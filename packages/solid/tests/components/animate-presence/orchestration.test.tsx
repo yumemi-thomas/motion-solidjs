@@ -92,7 +92,11 @@ describe('AnimatePresence — exit orchestration', () => {
     const { container } = render(() => (
       <AnimatePresence>
         <Show when={visible()}>
-          <motion.div animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.1 }} />
+          <motion.div
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.1 }}
+          />
         </Show>
       </AnimatePresence>
     ))

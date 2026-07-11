@@ -5,13 +5,14 @@
     "moduleResolution": "Bundler",
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": [],
     "paths": {
-      "motion-solidjs": ["../dist/v1/index.d.mts"]
+      "motion-solidjs": ["../dist/v2/index.d.mts"],
+      "motion-solidjs/m": ["../dist/v2/m.d.mts"]
     }
   },
   "include": ["consumer.tsx"]

@@ -1,6 +1,6 @@
 /**
  * Consumer-facing type guard. This file is type-checked against the BUILT
- * `dist/v1` declarations (see ./tsconfig.json), exactly as an npm consumer
+ * `dist/v2` declarations (see ./tsconfig.json), exactly as an npm consumer
  * sees them under their own strict tsconfig — NOT against `src`, whose
  * internal `@/*` aliases degrade to `any` in a consumer's project and would
  * mask type regressions.
@@ -14,6 +14,7 @@ import {
   animateSequence,
   cancelFrame,
   createInstantTransition,
+  createDragControls,
   createMotionValue,
   createPageInView,
   createResetProjection,
@@ -23,6 +24,7 @@ import {
   distance2D,
   frame,
   hover,
+  LazyMotion,
   m,
   M,
   mix,
@@ -31,7 +33,9 @@ import {
   press,
   scrollInfo,
   transform,
+  domAnimation,
 } from 'motion-solidjs'
+import * as mini from 'motion-solidjs/m'
 
 export function EagerNamespace() {
   return (
@@ -45,7 +49,12 @@ export function EagerNamespace() {
 }
 
 export function MiniNamespace() {
-  return <m.span animate={{ opacity: 1 }}>hi</m.span>
+  return (
+    <>
+      <m.span animate={{ opacity: 1 }}>hi</m.span>
+      <mini.span animate={{ opacity: 1 }}>hi</mini.span>
+    </>
+  )
 }
 
 export function GenericAliases() {
@@ -136,5 +145,22 @@ export function ParityPrimitives() {
         disableInstantTransitions()
       }}
     />
+  )
+}
+
+export function DragControlParity(event: PointerEvent) {
+  const controls = createDragControls()
+  controls.start(event, { distanceThreshold: 8, snapToCursor: true })
+  controls.cancel()
+  controls.stop()
+}
+
+export function LazyMotionParity() {
+  return (
+    <>
+      <LazyMotion features={() => Promise.resolve(domAnimation)} />
+      {/* @ts-expect-error framer-motion 12.42 accepts an async loader, not a direct Promise */}
+      <LazyMotion features={Promise.resolve(domAnimation)} />
+    </>
   )
 }

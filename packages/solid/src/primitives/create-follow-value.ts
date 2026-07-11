@@ -18,8 +18,7 @@ type AnyResolvedKeyframe = string | number
  * the first source change instead of animating to it). Mirrors upstream
  * `useSpring`'s `SpringOptions & Pick<FollowValueOptions, 'skipInitialAnimation'>`.
  */
-export type CreateSpringOptions = SpringOptions &
-  Pick<FollowValueOptions, 'skipInitialAnimation'>
+export type CreateSpringOptions = SpringOptions & Pick<FollowValueOptions, 'skipInitialAnimation'>
 
 /**
  * Normalises a follow `source` into something `attachFollow` can track. A

@@ -1,5 +1,6 @@
 import { render } from '@solidjs/testing-library'
-import { createSignal, type JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'solid-js'
 import { describe, expect, it } from 'vitest'
 import { motion } from '@/components'
 import { wait } from './helpers'

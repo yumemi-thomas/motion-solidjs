@@ -218,7 +218,12 @@ describe('AnimatePresence — rapid key switches', () => {
     render(() => (
       <AnimatePresence>
         <Show when={showA()}>
-          <motion.div initial={{ x: 0 }} animate={{ x: 100 }} exit={{ x: -100 }} transition={{ duration: 10 }} />
+          <motion.div
+            initial={{ x: 0 }}
+            animate={{ x: 100 }}
+            exit={{ x: -100 }}
+            transition={{ duration: 10 }}
+          />
         </Show>
         <Show when={showB()}>
           <motion.div

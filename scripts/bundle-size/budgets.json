@@ -1,0 +1,8 @@
+{
+  "m-div": { "raw": 22652, "gzip": 8984 },
+  "m-subpath-div": { "raw": 22645, "gzip": 8938 },
+  "motion-div": { "raw": 131880, "gzip": 42641 },
+  "lazy-dommin": { "raw": 76360, "gzip": 26717 },
+  "lazy-domanimation": { "raw": 81682, "gzip": 28513 },
+  "lazy-dommax": { "raw": 132109, "gzip": 42729 }
+}

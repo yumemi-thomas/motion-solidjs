@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, wrap } from 'motion-solidjs'
-import { Show, createSignal } from 'solid-js'
+import { Show, createSignal, untrack } from 'solid-js'
 
 export const meta = {
   slug: 'animate-presence-slides',
@@ -33,12 +33,11 @@ export default function AnimatePresenceSlides() {
         <AnimatePresence mode="popLayout">
           <Show when={colors[index()]} keyed>
             {(color) => {
-              const enterFrom = direction() * 60
-              const exitTo = direction() * -60
+              const offset = untrack(direction) * 60
               return (
                 <motion.div
                   class="absolute h-24 w-24 rounded-2xl"
-                  initial={{ opacity: 0, x: enterFrom }}
+                  initial={{ opacity: 0, x: offset }}
                   animate={{
                     opacity: 1,
                     x: 0,
@@ -49,7 +48,7 @@ export default function AnimatePresenceSlides() {
                       damping: 26,
                     },
                   }}
-                  exit={{ opacity: 0, x: exitTo }}
+                  exit={{ opacity: 0, x: -offset }}
                   style={{ 'background-color': color }}
                 />
               )

@@ -19,12 +19,15 @@ import { createEffect } from 'solid-js'
 function Card(props: { ref: (el: HTMLDivElement) => void }) {
   const [isPresent, safeToRemove] = usePresence()
 
-  createEffect(() => {
-    if (!isPresent()) {
-      // run your exit animation here, then notify the parent to unmount
-      runExitAnimation().then(safeToRemove)
-    }
-  })
+  createEffect(
+    () => isPresent(),
+    (present) => {
+      if (!present) {
+        // run your exit animation here, then notify the parent to unmount
+        runExitAnimation().then(safeToRemove)
+      }
+    },
+  )
 
   return <div ref={props.ref}>{/* ... */}</div>
 }

@@ -26,14 +26,6 @@ function isForcedStyleMotionValue(
   return isForcedMotionValue(key, options)
 }
 
-function resolveAttrValues(attrs: MotionStyleRecord) {
-  const attrsProps: Record<string, unknown> = { ...attrs }
-  Object.keys(attrs).forEach((key) => {
-    attrsProps[key] = readMotionValue(attrs[key])
-  })
-  return attrsProps
-}
-
 /**
  * Mirror of framer-motion's `copyRawValuesOnly`: copy plain CSS values into
  * `base`, leaving MotionValues and forced motion values to render from
@@ -123,14 +115,13 @@ function buildFinalStyle(
 }
 
 export function buildMotionAttrs(options: {
-  attrs: Record<string, MotionStyleValue>
   motionProps: MotionHandle['options']
   // `transform` is a top-level SVG attribute, not on the base MotionProps surface.
   props: MotionProps & { transform?: MotionStyleValue }
   state: MotionHandle
 }) {
   const isSVG = options.state.type === 'svg'
-  const attrsProps = resolveAttrValues(options.attrs)
+  const attrsProps: Record<string, unknown> = {}
   const currentValues = options.motionProps.motionConfig?.isStatic
     ? resolveInitialValues(options.motionProps, options.state.context)
     : options.state.visualElement?.latestValues || options.state.latestValues

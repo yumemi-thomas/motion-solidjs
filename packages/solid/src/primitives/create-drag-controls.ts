@@ -57,6 +57,16 @@ export class DragControls {
       controls.start(event, options)
     })
   }
+
+  /** Cancel the active drag without starting momentum or firing `onDragEnd`. */
+  cancel() {
+    this.componentControls.forEach((controls) => controls.cancel())
+  }
+
+  /** Stop the active drag, start its configured release animation, and fire `onDragEnd`. */
+  stop() {
+    this.componentControls.forEach((controls) => controls.stop())
+  }
 }
 
 export const createDragControls = () => new DragControls()

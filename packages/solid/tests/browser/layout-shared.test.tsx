@@ -1,5 +1,6 @@
 import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, For, Show, type JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal, For, Show } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { motionValue } from 'motion-dom'
 import { AnimatePresence, MotionConfig, motion } from '@/components'

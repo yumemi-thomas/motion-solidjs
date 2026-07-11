@@ -61,7 +61,7 @@ describe('animate() x layout prop in reverse speed', () => {
             <button id="action" onClick={() => setCount((c) => c + 1)}>
               Animate
             </button>
-            <input id="result" readOnly value={result()} />
+            <input id="result" readonly value={result()} />
             <motion.div
               class="box"
               layout

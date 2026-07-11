@@ -1,4 +1,4 @@
-import { lazy, type Component } from 'solid-js'
+import type { Component } from 'solid-js'
 
 export type Category =
   | 'gestures'
@@ -18,11 +18,6 @@ export interface ExampleMeta {
   category: Category
   description: string
   tag?: string
-}
-
-export interface ExampleModule {
-  default: Component
-  meta: ExampleMeta
 }
 
 export const categories: { id: Category; label: string; blurb: string }[] = [
@@ -75,7 +70,7 @@ export const categories: { id: Category; label: string; blurb: string }[] = [
 ]
 
 const metadata = import.meta.glob<ExampleMeta>('./*.tsx', { eager: true, import: 'meta' })
-const modules = import.meta.glob<ExampleModule>('./*.tsx')
+const modules = import.meta.glob<Component>('./*.tsx', { eager: true, import: 'default' })
 const sources = import.meta.glob<string>('./*.tsx', {
   query: '?raw',
   import: 'default',
@@ -109,7 +104,7 @@ export const registry: RegistryEntry[] = Object.entries(metadata)
 
     const entry: RegistryEntry = {
       ...meta,
-      Component: lazy(loadModule) as Component,
+      Component: loadModule,
       loadSource: source,
       loadSourceHtml: sourceHtml,
     }

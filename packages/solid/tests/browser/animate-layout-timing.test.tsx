@@ -52,7 +52,7 @@ describe('animate() x layout prop timing', () => {
           <button id="action" onClick={() => setCount((c) => c + 1)}>
             Animate
           </button>
-          <input id="result" readOnly value={result()} />
+          <input id="result" readonly value={result()} />
           <motion.div
             layout
             style={{

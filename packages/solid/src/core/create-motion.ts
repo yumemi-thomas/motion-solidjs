@@ -31,7 +31,7 @@ import {
 } from './initial-values'
 import { buildMotionAttrs, cleanStylePropForMotionDom } from './motion-attrs-style'
 import type { ResolvedOptions } from './motion-dom-props'
-import type { MotionStyleRecord } from './render-style'
+import { waitForConnection } from './connection-scheduler'
 
 type GetSnapshotHook = (options: ResolvedOptions, isPresent?: boolean) => void
 type DidUpdateHook = () => void
@@ -111,11 +111,6 @@ export function getMotionHandle(ve: VisualElement<Element>): MotionHandle | unde
   return visualElementHandles.get(ve)
 }
 
-// Leak guard for the connection poll (~1s at 60fps). The realistic path
-// connects within a frame or two; this only bounds a subtree that is created
-// but never inserted.
-const MAX_CONNECTION_FRAMES = 60
-
 type HandleOptions = ResolvedOptions & {
   presenceContext?: PresenceContext
 }
@@ -176,32 +171,25 @@ function createMotionHandle(
   // so we detect a disconnected→connected transition by polling rAF. The
   // poll is capped purely as a leak guard; in practice the router inserts the
   // subtree within a frame or two. `detach()` cancels it.
-  let connectionRaf: number | undefined
-  let connectionFrames = 0
+  let cancelConnectionWatch: VoidFunction | undefined
   const connectedCallbacks: Array<() => void> = []
   const flushConnected = () => {
     const callbacks = connectedCallbacks.splice(0)
     for (const cb of callbacks) cb()
   }
   const watchConnection = () => {
-    if (connectionRaf !== undefined) return
-    if (typeof requestAnimationFrame === 'undefined') {
-      flushConnected()
-      return
-    }
-    const tick = () => {
-      connectionRaf = undefined
-      if (!element) {
-        connectedCallbacks.length = 0
-        return
-      }
-      if (element.isConnected || ++connectionFrames > MAX_CONNECTION_FRAMES) {
+    if (cancelConnectionWatch) return
+    cancelConnectionWatch = waitForConnection(
+      () => element,
+      () => {
+        cancelConnectionWatch = undefined
         flushConnected()
-        return
-      }
-      connectionRaf = requestAnimationFrame(tick)
-    }
-    connectionRaf = requestAnimationFrame(tick)
+      },
+      () => {
+        cancelConnectionWatch = undefined
+        connectedCallbacks.length = 0
+      },
+    )
   }
   const onConnected = (fn: () => void) => {
     if (element && element.isConnected) {
@@ -364,10 +352,8 @@ function createMotionHandle(
   const detach = () => {
     parent?.children.delete(handle)
     if (element) mountedStates.delete(element)
-    if (connectionRaf !== undefined && typeof cancelAnimationFrame !== 'undefined') {
-      cancelAnimationFrame(connectionRaf)
-    }
-    connectionRaf = undefined
+    cancelConnectionWatch?.()
+    cancelConnectionWatch = undefined
     connectedCallbacks.length = 0
     presenceRegistration?.unregister()
     // VE unmount also unmounts all mounted features.
@@ -600,8 +586,6 @@ export function createMotion(props: MotionProps, options: CreateMotionOptions = 
     props.ignoreStrict ? warning(false, strictMessage) : invariant(false, strictMessage)
   }
 
-  const attrs: MotionStyleRecord = {}
-
   // Prop pipeline: user props → cleanStylePropForMotionDom (kebab-case
   // userland style → camelCase loose record) → resolveMotionProps (merge
   // layout-group/presence/config context) → ResolvedOptions, held as
@@ -630,14 +614,7 @@ export function createMotion(props: MotionProps, options: CreateMotionOptions = 
       },
     )
   }
-  function getMotionProps() {
-    return {
-      ...attrs,
-      ...getProps(),
-    }
-  }
-
-  const state = createMotionHandle(getMotionProps, parentState ?? undefined, {
+  const state = createMotionHandle(getProps, parentState ?? undefined, {
     renderer: options.renderer,
     type: options.type,
   })
@@ -654,8 +631,7 @@ export function createMotion(props: MotionProps, options: CreateMotionOptions = 
     // style-prop-update-ordering tests.
     state.trackOptionsUpdate()
     return buildMotionAttrs({
-      attrs,
-      motionProps: getProps(),
+      motionProps: state.options,
       props,
       state,
     })

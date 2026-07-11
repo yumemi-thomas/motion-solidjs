@@ -1,6 +1,7 @@
 // oxlint-disable solid/no-innerhtml
 import { Link, createFileRoute, notFound } from '@tanstack/solid-router'
-import { Show, Suspense, createMemo, createResource, createSignal, onCleanup } from 'solid-js'
+import { Loading, Show, createMemo, createSignal, onCleanup } from 'solid-js'
+import { Dynamic } from '@solidjs/web'
 import { categories, registry, registryBySlug } from '~/examples/registry'
 
 export const Route = createFileRoute('/examples/$slug')({
@@ -11,14 +12,18 @@ export const Route = createFileRoute('/examples/$slug')({
 })
 
 function ExamplePage() {
-  const { slug } = Route.useParams()()
-  const entry = registryBySlug.get(slug)!
-  const cat = categories.find((c) => c.id === entry.category)
-  const idx = registry.findIndex((e) => e.slug === slug)
-  const prev = createMemo(() => (idx > 0 ? registry[idx - 1] : registry[registry.length - 1]))
-  const next = createMemo(() => (idx < registry.length - 1 ? registry[idx + 1] : registry[0]))
-  const [source] = createResource(() => entry.loadSource())
-  const [sourceHtml] = createResource(() => entry.loadSourceHtml())
+  const params = Route.useParams()
+  const entry = createMemo(() => registryBySlug.get(params().slug)!)
+  const category = createMemo(() => categories.find((item) => item.id === entry().category))
+  const index = createMemo(() => registry.findIndex((item) => item.slug === params().slug))
+  const prev = createMemo(() =>
+    index() > 0 ? registry[index() - 1] : registry[registry.length - 1],
+  )
+  const next = createMemo(() =>
+    index() < registry.length - 1 ? registry[index() + 1] : registry[0],
+  )
+  const source = createMemo(() => entry().loadSource())
+  const sourceHtml = createMemo(() => entry().loadSourceHtml())
 
   return (
     <div class="mx-auto max-w-[1280px] px-7 pt-8 pb-24">
@@ -27,17 +32,17 @@ function ExamplePage() {
           Gallery
         </Link>
         <span>/</span>
-        <span class="capitalize">{cat?.label}</span>
+        <span class="capitalize">{category()?.label}</span>
         <span>/</span>
-        <span class="text-fg">{entry.title}</span>
+        <span class="text-fg">{entry().title}</span>
       </div>
 
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="text-[clamp(1.75rem,4vw,2.5rem)] font-semibold tracking-[-0.025em]">
-            {entry.title}
+            {entry().title}
           </h1>
-          <p class="mt-2 max-w-[60ch] leading-[1.5] text-fg-muted">{entry.description}</p>
+          <p class="mt-2 max-w-[60ch] leading-[1.5] text-fg-muted">{entry().description}</p>
         </div>
         <div class="flex gap-2">
           <Link
@@ -59,12 +64,12 @@ function ExamplePage() {
 
       <div class="mt-8 flex flex-col gap-6">
         <section class="stage-grad relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-[28px] border border-border p-10">
-          <Show when={entry.tag}>
+          <Show when={entry().tag}>
             <span class="absolute top-3 left-3 rounded-full border border-white/[0.08] bg-black/55 px-2 py-0.5 text-[0.6875rem] text-fg backdrop-blur">
-              {entry.tag}
+              {entry().tag}
             </span>
           </Show>
-          <Suspense
+          <Loading
             fallback={
               <div
                 class="h-12 w-12 rounded-md border border-border bg-card/60 shadow-soft"
@@ -72,28 +77,27 @@ function ExamplePage() {
               />
             }
           >
-            <entry.Component />
-          </Suspense>
+            <Dynamic component={entry().Component} />
+          </Loading>
         </section>
 
-        <section class="flex flex-col overflow-hidden rounded-[28px] border border-border bg-card">
+        <Loading
+          fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
+        >
+          <section class="flex flex-col overflow-hidden rounded-[28px] border border-border bg-card">
           <div class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-mono text-xs text-fg-dim">
             <span class="flex gap-1.5">
               <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
               <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
               <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
             </span>
-            <span class="ml-2">{entry.slug}.tsx</span>
+            <span class="ml-2">{entry().slug}.tsx</span>
             <span class="flex-1" />
-            <CopyButton text={source() ?? ''} disabled={!source()} />
+            <CopyButton text={source()} />
           </div>
-          <Show
-            when={sourceHtml()}
-            fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
-          >
-            {(html) => <div class="shiki-host scrollbar-thin" innerHTML={html()} />}
-          </Show>
-        </section>
+            <div class="shiki-host scrollbar-thin" innerHTML={sourceHtml()} />
+          </section>
+        </Loading>
       </div>
     </div>
   )

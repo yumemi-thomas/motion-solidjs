@@ -1,6 +1,6 @@
 import { interpolate } from 'flubber'
 import { animate, createMotionValue, createTransform } from 'motion-solidjs'
-import { createEffect, createSignal, onCleanup } from 'solid-js'
+import { createEffect, createSignal, onSettled } from 'solid-js'
 
 export const meta = {
   slug: 'svg-path-morph',
@@ -38,19 +38,20 @@ export default function SvgPathMorph() {
   // signals and bind them to a plain <path>.
   const [d, setD] = createSignal(pathMv.get())
   const [fill, setFill] = createSignal(fillMv.get())
-  createEffect(() => {
+  onSettled(() => {
     setD(pathMv.get())
     setFill(fillMv.get())
     const unsubD = pathMv.on('change', (v) => setD(v))
     const unsubFill = fillMv.on('change', (v) => setFill(v))
-    onCleanup(() => {
+    return () => {
       unsubD()
       unsubFill()
-    })
+    }
   })
 
-  createEffect(() => {
-    const target = pathIndex()
+  createEffect(
+    () => pathIndex(),
+    (target) => {
     const animation = animate(progress, target, {
       duration: 0.8,
       ease: 'easeInOut',
@@ -63,8 +64,9 @@ export default function SvgPathMorph() {
         }
       },
     })
-    onCleanup(() => animation.stop())
-  })
+      return () => animation.stop()
+    },
+  )
 
   return (
     <svg viewBox="0 0 24 24" class="h-48 w-48">

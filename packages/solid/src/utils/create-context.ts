@@ -1,20 +1,9 @@
 import { setContext } from '@solidjs/signals'
 import { createContext as createSolidContext, getOwner, useContext } from 'solid-js'
+import type { Context } from 'solid-js'
 import { isServer } from '@solidjs/web'
 
-/**
- * True for the two diagnostics Solid throws when a context can't be read/written
- * in the current scope: no provider mounted, or no owner. Matched by class name
- * rather than `instanceof` because the client (signals engine) and SSR (server)
- * builds ship distinct error classes, and a library is isomorphic across both.
- */
-function isMissingContextError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (error.constructor.name === 'ContextNotFoundError' ||
-      error.constructor.name === 'NoOwnerError')
-  )
-}
+const missingContext = Symbol('missing context')
 
 /**
  * SSR-only imperative provide. The client signals-engine `setContext` is a
@@ -51,7 +40,7 @@ export function createContext<ContextValue>(
   // (`<Context value={…}>`), and carries `{ id, defaultValue }` so it can also
   // drive the owner-targeted `setContext` primitive. Created default-less so a
   // missing provider is observable (handled per-call below).
-  const solidContext = createSolidContext<ContextValue>(undefined, {
+  const solidContext = createSolidContext<ContextValue | typeof missingContext>(missingContext, {
     name: symbolDescription,
   })
 
@@ -64,16 +53,11 @@ export function createContext<ContextValue>(
   const injectContext = <T extends ContextValue | null | undefined = ContextValue>(
     fallback?: T,
   ): T extends null ? ContextValue | null : ContextValue => {
-    let context: ContextValue | null | undefined
-    try {
-      // `useContext` is build-aware (client signals engine vs SSR server), and
-      // throws when no provider is mounted (no default) — translated here into
-      // the fallback / descriptive error.
-      context = useContext(solidContext)
-    } catch (error) {
-      if (!isMissingContextError(error)) throw error
-      context = fallback
-    }
+    // The private sentinel makes a missing provider a value-level branch
+    // instead of an exception. This works identically in Solid's client and
+    // server builds and keeps exception inspection out of every consumer.
+    const injected = useContext(solidContext)
+    const context = injected === missingContext ? fallback : injected
 
     if (context === undefined) {
       throw new Error(
@@ -92,22 +76,19 @@ export function createContext<ContextValue>(
   // `<solidContext value={…}>` provider does, for call sites like
   // `provideMotion(state)` inside `createMotion`.
   //
-  // `setContext` drives the client signals engine. Under SSR (renderToString)
-  // that engine has no active owner, so it throws — there, context propagates
-  // through the JSX provider component instead and the imperative call is a
-  // no-op.
+  // `setContext` drives the client signals engine. Guarding the owner avoids
+  // using exceptions as control flow when called outside a reactive root.
   const provideContext = (contextValue: ContextValue) => {
     if (isServer) {
       provideContextOnServerOwner(solidContext.id, contextValue)
       return contextValue
     }
-    try {
-      setContext(solidContext, contextValue)
-    } catch (error) {
-      if (!isMissingContextError(error)) throw error
+    const owner = getOwner()
+    if (owner) {
+      setContext(solidContext, contextValue, owner)
     }
     return contextValue
   }
 
-  return [injectContext, provideContext, solidContext] as const
+  return [injectContext, provideContext, solidContext as Context<ContextValue>] as const
 }

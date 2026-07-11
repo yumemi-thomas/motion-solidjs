@@ -49,6 +49,7 @@ interface PanSessionOptions {
   transformPagePoint?: TransformPoint
   contextWindow?: (Window & typeof globalThis) | null
   dragSnapToOrigin?: boolean | 'x' | 'y'
+  distanceThreshold?: number
   element?: HTMLElement | SVGElement | null
 }
 
@@ -71,6 +72,7 @@ export class PanSession {
   private handlers: Partial<PanSessionHandlers> = {}
   private removeListeners: Function
   private dragSnapToOrigin: boolean | 'x' | 'y'
+  private distanceThreshold: number
   // Assigned in the constructor (`contextWindow || window`) before any use;
   // no module-eval `window` default so the class is SSR-safe by construction.
   private contextWindow: PanSessionOptions['contextWindow']
@@ -88,6 +90,7 @@ export class PanSession {
       transformPagePoint,
       contextWindow,
       dragSnapToOrigin = false,
+      distanceThreshold = 3,
       element,
     }: PanSessionOptions = {},
   ) {
@@ -95,6 +98,7 @@ export class PanSession {
     if (!isPrimaryPointer(event)) return
 
     this.dragSnapToOrigin = dragSnapToOrigin
+    this.distanceThreshold = distanceThreshold
     this.handlers = handlers
     this.transformPagePoint = transformPagePoint
     this.contextWindow = contextWindow || window
@@ -210,7 +214,7 @@ export class PanSession {
     // Only start panning once offset clears the 3px threshold (distinguishes
     // pan from a click). Above 3px we'd also need to reset history to avoid
     // snapping the cursor visually.
-    const isDistancePastThreshold = distance(info.offset, { x: 0, y: 0 }) >= 3
+    const isDistancePastThreshold = distance(info.offset, { x: 0, y: 0 }) >= this.distanceThreshold
 
     if (!isPanStarted && !isDistancePastThreshold) return
 

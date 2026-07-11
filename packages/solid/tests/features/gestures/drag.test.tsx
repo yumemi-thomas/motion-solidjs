@@ -807,6 +807,75 @@ describe('drag with AnimatePresence initial={false}', () => {
 })
 
 describe('createDragControls', () => {
+  it('respects a custom distanceThreshold', async () => {
+    const onDragStart = vi.fn()
+    const dragControls = createDragControls()
+    const wrapper = render(() => (
+      <>
+        <div
+          data-testid="drag-handle"
+          onPointerDown={(event) => dragControls.start(event, { distanceThreshold: 50 })}
+        />
+        <motion.div drag dragControls={dragControls} onDragStart={onDragStart} />
+      </>
+    ))
+
+    const pointer = drag(wrapper.container.firstElementChild!, wrapper.getByTestId('drag-handle'))
+    await pointer.to(20, 0)
+    expect(onDragStart).not.toHaveBeenCalled()
+    await pointer.to(60, 0)
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    pointer.end()
+  })
+
+  it('.cancel ends a drag without firing onDragEnd', async () => {
+    const x = motionValue(0)
+    const onDragEnd = vi.fn()
+    const dragControls = createDragControls()
+    const wrapper = render(() => (
+      <motion.div
+        data-testid="draggable"
+        drag="x"
+        dragControls={dragControls}
+        dragMomentum={false}
+        style={{ x }}
+        onDragEnd={onDragEnd}
+      />
+    ))
+
+    const pointer = await drag(wrapper.getByTestId('draggable')).to(100, 0)
+    dragControls.cancel()
+    const cancelledAt = x.get()
+    await pointer.to(200, 0)
+    pointer.end()
+    await nextFrame()
+
+    expect(x.get()).toBe(cancelledAt)
+    expect(onDragEnd).not.toHaveBeenCalled()
+  })
+
+  it('.stop ends a drag and fires onDragEnd with the latest pan info', async () => {
+    const onDragEnd = vi.fn()
+    const dragControls = createDragControls()
+    const wrapper = render(() => (
+      <motion.div
+        data-testid="draggable"
+        drag="x"
+        dragControls={dragControls}
+        dragMomentum={false}
+        onDragEnd={onDragEnd}
+      />
+    ))
+
+    const pointer = await drag(wrapper.getByTestId('draggable')).to(100, 0)
+    dragControls.stop()
+    await nextFrame()
+    pointer.end()
+
+    expect(onDragEnd).toHaveBeenCalledTimes(1)
+    expect(onDragEnd.mock.calls[0]?.[1].point.x).toBe(100)
+  })
+
   it('.start triggers dragging on a different component', async () => {
     const onDragStart = vi.fn()
     const dragControls = createDragControls()

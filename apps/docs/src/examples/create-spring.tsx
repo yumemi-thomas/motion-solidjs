@@ -1,5 +1,5 @@
 import { motion, createMotionValue, createSpring, createTransform } from 'motion-solidjs'
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 
 export const meta = {
   slug: 'create-spring',
@@ -17,7 +17,7 @@ export default function UseSpringExample() {
 
   const [box, setBox] = createSignal<HTMLDivElement | null>(null)
 
-  onMount(() => {
+  onSettled(() => {
     const el = box()
     if (!el) return
     const handle = (e: PointerEvent) => {
@@ -26,7 +26,7 @@ export default function UseSpringExample() {
       y.set(e.clientY - rect.top - rect.height / 2)
     }
     el.addEventListener('pointermove', handle)
-    onCleanup(() => el.removeEventListener('pointermove', handle))
+    return () => el.removeEventListener('pointermove', handle)
   })
 
   return (

@@ -11,7 +11,8 @@
     "test": "vp run -r test",
     "test:client": "vp run -r test:client",
     "test:browser": "vp run -r test:browser",
-    "test:ssr": "vp run -r test:ssr"
+    "test:ssr": "vp run -r test:ssr",
+    "bundle:size": "pnpm --filter motion-solidjs build && node scripts/bundle-size/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.12.4",

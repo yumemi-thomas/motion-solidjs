@@ -36,11 +36,15 @@
     "./v2": {
       "types": "./dist/v2/index.d.mts",
       "import": "./dist/v2/index.mjs"
+    },
+    "./m": {
+      "types": "./dist/v2/m.d.mts",
+      "import": "./dist/v2/m.mjs"
     }
   },
   "scripts": {
-    "build": "vp pack src/index.ts --dts --format esm --out-dir dist/v2 --unbundle --clean --from-vite",
-    "dev": "vp pack src/index.ts --dts --format esm --out-dir dist/v2 --unbundle --watch --from-vite",
+    "build": "vp pack src/index.ts src/m.ts --dts --format esm --out-dir dist/v2 --unbundle --clean --from-vite",
+    "dev": "vp pack src/index.ts src/m.ts --dts --format esm --out-dir dist/v2 --unbundle --watch --from-vite",
     "prepublishOnly": "pnpm build",
     "test:types": "pnpm build && tsgo --noEmit -p type-tests/tsconfig.json",
     "test": "vitest run",
@@ -68,8 +72,8 @@
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.0-beta.17",
-    "motion": "^12.0.0",
-    "motion-dom": "^12.0.0",
+    "motion": "^12.42.0",
+    "motion-dom": "^12.42.0",
     "motion-utils": "^12.0.0",
     "solid-js": "^2.0.0-beta.17"
   }

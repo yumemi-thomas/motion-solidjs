@@ -1,5 +1,5 @@
 import { motion, createMotionValue, createSpring } from 'motion-solidjs'
-import { For, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, createSignal, onSettled } from 'solid-js'
 
 export const meta = {
   slug: 'cursor-trail',
@@ -24,7 +24,7 @@ export default function CursorTrail() {
     }
   })
 
-  onMount(() => {
+  onSettled(() => {
     const el = box()
     if (!el) return
     const handle = (e: PointerEvent) => {
@@ -33,7 +33,7 @@ export default function CursorTrail() {
       y.set(e.clientY - rect.top)
     }
     el.addEventListener('pointermove', handle)
-    onCleanup(() => el.removeEventListener('pointermove', handle))
+    return () => el.removeEventListener('pointermove', handle)
   })
 
   return (

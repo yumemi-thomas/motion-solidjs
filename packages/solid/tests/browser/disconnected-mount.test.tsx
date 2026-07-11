@@ -82,4 +82,39 @@ describe('mount while disconnected', () => {
     await untilStyle(el, 'opacity', '0.5')
     expect(el.style.opacity).toBe('0.5')
   })
+
+  it('shares one connection poll across a disconnected subtree', async () => {
+    container = document.createElement('div')
+    const originalRequestAnimationFrame = window.requestAnimationFrame
+    let scheduledFrames = 0
+    window.requestAnimationFrame = (callback) => {
+      scheduledFrames += 1
+      return originalRequestAnimationFrame(callback)
+    }
+
+    try {
+      dispose = solidRender(
+        () => (
+          <>
+            {Array.from({ length: 12 }, (_, index) => (
+              <Motion
+                data-index={index}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                transition={{ type: false }}
+              />
+            ))}
+          </>
+        ),
+        container,
+      )
+
+      await frames(2)
+      // Two waits above schedule their own callbacks. The connection gate
+      // should add one shared chain, not one chain per motion handle.
+      expect(scheduledFrames).toBeLessThan(10)
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame
+    }
+  })
 })

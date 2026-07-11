@@ -51,7 +51,7 @@ function setup() {
           <option value="2">Option 2</option>
         </select>
         <input type="checkbox" data-testid="checkbox" />
-        <div contentEditable data-testid="contenteditable">
+        <div contenteditable data-testid="contenteditable">
           Edit me
         </div>
       </motion.div>

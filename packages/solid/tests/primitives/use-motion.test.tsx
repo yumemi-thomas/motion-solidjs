@@ -86,4 +86,24 @@ describe('useMotion', () => {
     await delay(60)
     expect(x.get()).toBe(30)
   })
+
+  it('evaluates function-form opts once per reactive version', async () => {
+    const [target, setTarget] = createSignal(10)
+    let evaluations = 0
+
+    function Panel() {
+      const m = useMotion(() => {
+        evaluations += 1
+        return { animate: { x: target() }, transition: instantTransition }
+      })
+      return <div {...m()} />
+    }
+
+    render(() => <Panel />)
+    expect(evaluations).toBe(1)
+
+    setTarget(20)
+    await delay(0)
+    expect(evaluations).toBe(2)
+  })
 })

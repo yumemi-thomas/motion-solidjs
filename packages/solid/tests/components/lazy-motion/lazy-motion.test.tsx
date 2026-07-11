@@ -1,6 +1,6 @@
 import { render, waitFor } from '@solidjs/testing-library'
-import { createEffect, Errored, flush, untrack } from 'solid-js'
-import { describe, expect, it } from 'vitest'
+import { createEffect, createSignal, Errored, flush, untrack } from 'solid-js'
+import { describe, expect, it, vi } from 'vitest'
 import { domAnimation } from '@/features'
 import { LazyMotion } from '@/components/lazy-motion/lazy-motion'
 import { injectLazyMotionContext } from '@/components/lazy-motion/context'
@@ -74,6 +74,22 @@ describe('LazyMotion', () => {
     await waitFor(() => expect(hasRenderer).toBe(true))
   })
 
+  it('loads the initial async feature function once', async () => {
+    const first = vi.fn(() => Promise.resolve(domAnimation))
+    const second = vi.fn(() => Promise.resolve(domAnimation))
+    const [features, setFeatures] = createSignal({ value: first })
+
+    render(() => <LazyMotion features={features().value} />)
+    await waitFor(() => expect(first).toHaveBeenCalledTimes(1))
+
+    setFeatures({ value: second })
+    flush()
+    await Promise.resolve()
+
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).not.toHaveBeenCalled()
+  })
+
   // Ported from motion/react: packages/framer-motion/src/motion/__tests__/
   // lazy.test.tsx "Throws in strict mode". The port implements this as a
   // dev-only invariant in src/core/create-motion.ts: a full `motion`
@@ -99,7 +115,7 @@ describe('LazyMotion', () => {
     ))
 
     flush()
-    expect(caught).toBeInstanceOf(Error)
-    expect(String(caught)).toMatch(/LazyMotion/)
+    if (!(caught instanceof Error)) throw new Error('Expected LazyMotion to throw')
+    expect(caught.message).toMatch(/LazyMotion/)
   })
 })

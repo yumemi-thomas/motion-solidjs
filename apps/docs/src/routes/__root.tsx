@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/solid-router'
-import { HydrationScript } from 'solid-js/web'
-import type { JSX } from 'solid-js'
+import { HydrationScript } from '@solidjs/web'
+import type { JSX } from '@solidjs/web'
 import appCss from '~/styles/app.css?url'
 import { ErrorView } from '~/components/ErrorView'
 import { NotFoundView } from '~/components/NotFoundView'

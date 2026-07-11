@@ -19,12 +19,12 @@ notice, such as route changes or third-party list reorders.
 
 ```tsx
 import { createLayoutGroup } from 'motion-solidjs'
-import { onMount } from 'solid-js'
+import { onSettled } from 'solid-js'
 
 function GalleryShell() {
   const { forceRender } = createLayoutGroup()
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('orientationchange', forceRender)
   })
 

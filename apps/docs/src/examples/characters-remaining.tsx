@@ -1,5 +1,5 @@
 import { motion, createMotionTemplate, createSpring, createTransform } from 'motion-solidjs'
-import { createEffect, createSignal } from 'solid-js'
+import { createSignal } from 'solid-js'
 
 export const meta = {
   slug: 'characters-remaining',
@@ -35,7 +35,7 @@ export default function CharactersRemaining() {
       <input
         value={text()}
         onInput={onInput}
-        maxLength={LIMIT}
+        maxlength={LIMIT}
         placeholder="Type something..."
         class="w-full rounded-2xl border border-border bg-card px-3 py-2 text-sm outline-none placeholder:text-fg-dim"
       />

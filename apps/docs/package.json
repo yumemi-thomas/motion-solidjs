@@ -12,13 +12,13 @@
   "dependencies": {
     "@mdx-js/rollup": "^3.1.0",
     "@shikijs/rehype": "^4.1.0",
-    "@tanstack/solid-router": "^1.170.4",
-    "@tanstack/solid-start": "^1.168.6",
+    "@solidjs/web": "^2.0.0-beta.17",
+    "@tanstack/solid-router": "^2.0.0-beta.23",
+    "@tanstack/solid-start": "^2.0.0-beta.24",
     "flubber": "^0.4.2",
     "motion-solidjs": "workspace:*",
     "shiki": "^4.1.0",
-    "solid-js": "^1.9.10",
-    "solid-jsx": "^1.1.4",
+    "solid-js": "^2.0.0-beta.17",
     "valibot": "^1.4.0"
   },
   "devDependencies": {
@@ -26,9 +26,8 @@
     "@types/mdx": "^2.0.13",
     "@types/node": "^24.12.4",
     "@typescript/native-preview": "^7.0.0-dev.20260525.1",
-    "nitro": "3.0.260522-beta",
     "remark-gfm": "^4.0.1",
     "tailwindcss": "^4.2.2",
-    "vite-plugin-solid": "^2.11.11"
+    "vite-plugin-solid": "^3.0.0-next.7"
   }
 }

@@ -25,7 +25,8 @@ import { createMotionValueEvent } from '@/primitives/create-motion-value-event'
  * ```
  */
 export function createMotionValueSignal<T>(value: MotionValue<T>): Accessor<T> {
-  const [signal, setSignal] = createSignal(value.get())
-  createMotionValueEvent(value, 'change', (latest) => setSignal(() => latest))
-  return signal
+  const [state, setState] = createSignal({ value: value.get() })
+  createMotionValueEvent(value, 'change', (latest) => setState({ value: latest }))
+  // eslint-disable-next-line solid/reactivity -- returned function is the public tracked accessor
+  return () => state().value
 }

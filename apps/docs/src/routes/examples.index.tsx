@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/solid-router'
-import { For, Show, Suspense, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Loading, Show, createMemo, createSignal, onSettled } from 'solid-js'
 import * as v from 'valibot'
 import { categories, registry, type Category, type RegistryEntry } from '~/examples/registry'
 
@@ -160,10 +160,10 @@ function LazyExamplePreview(props: { ex: RegistryEntry }) {
   let host: HTMLDivElement | undefined
   let observer: IntersectionObserver | undefined
 
-  onMount(() => {
+  onSettled(() => {
     if (!host || !('IntersectionObserver' in window)) {
       setVisible(true)
-      return
+      return undefined
     }
 
     observer = new IntersectionObserver(
@@ -176,10 +176,7 @@ function LazyExamplePreview(props: { ex: RegistryEntry }) {
       { rootMargin: '360px' },
     )
     observer.observe(host)
-  })
-
-  onCleanup(() => {
-    observer?.disconnect()
+    return () => observer?.disconnect()
   })
 
   return (
@@ -193,7 +190,7 @@ function LazyExamplePreview(props: { ex: RegistryEntry }) {
           />
         }
       >
-        <Suspense
+        <Loading
           fallback={
             <div
               class="h-12 w-12 rounded-md border border-border bg-card/60 shadow-soft"
@@ -202,7 +199,7 @@ function LazyExamplePreview(props: { ex: RegistryEntry }) {
           }
         >
           <props.ex.Component />
-        </Suspense>
+        </Loading>
       </Show>
     </div>
   )

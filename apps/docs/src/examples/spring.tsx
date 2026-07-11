@@ -1,5 +1,5 @@
 import { motion } from 'motion-solidjs'
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 
 export const meta = {
   slug: 'spring',
@@ -13,10 +13,10 @@ export default function Spring() {
   const [on, setOn] = createSignal(false)
   let id: ReturnType<typeof setInterval>
 
-  onMount(() => {
+  onSettled(() => {
     id = setInterval(() => setOn((v) => !v), 1400)
+    return () => clearInterval(id)
   })
-  onCleanup(() => clearInterval(id))
 
   return (
     <motion.div

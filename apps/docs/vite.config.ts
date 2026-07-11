@@ -1,7 +1,6 @@
 import path from 'node:path'
 import { defineConfig } from 'vite'
 import { tanstackStart } from '@tanstack/solid-start/plugin/vite'
-import { nitro } from 'nitro/vite'
 import viteSolid from 'vite-plugin-solid'
 import tailwindcss from '@tailwindcss/vite'
 import mdx from '@mdx-js/rollup'
@@ -32,14 +31,14 @@ export default defineConfig({
   },
   plugins: [
     tailwindcss(),
-    // solid-jsx adapts @mdx-js output to Solid's JSX runtime — Solid's own
-    // compiler doesn't see MDX files, so inline components inside .mdx are
-    // not reactive. Components imported from .tsx work normally.
+    // Preserve MDX as JSX so the Solid compiler can generate matching SSR and
+    // hydration code for it. The automatic MDX runtime creates DOM dynamically,
+    // which does not carry Solid's compile-time hydration keys.
     {
       enforce: 'pre',
       ...mdx({
-        jsxImportSource: 'solid-jsx',
-        providerImportSource: 'solid-jsx',
+        jsx: true,
+        providerImportSource: '~/docs/mdx-runtime',
         remarkPlugins: [remarkGfm],
         rehypePlugins: [
           [
@@ -54,7 +53,6 @@ export default defineConfig({
       }),
     },
     tanstackStart(),
-    nitro(),
-    viteSolid({ ssr: true }),
+    viteSolid({ ssr: true, extensions: ['.mdx'] }),
   ],
 })

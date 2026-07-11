@@ -1,6 +1,6 @@
 // oxlint-disable solid/no-innerhtml
 import { Link } from '@tanstack/solid-router'
-import { Show, Suspense, createResource, createSignal, onCleanup } from 'solid-js'
+import { Loading, Show, createMemo, createSignal, onCleanup } from 'solid-js'
 import { registryBySlug } from '~/examples/registry'
 
 export function Example(props: { slug: string; showSource?: boolean }) {
@@ -13,8 +13,8 @@ export function Example(props: { slug: string; showSource?: boolean }) {
     )
   }
 
-  const [source] = createResource(() => entry.loadSource())
-  const [sourceHtml] = createResource(() => entry.loadSourceHtml())
+  const source = createMemo(() => entry.loadSource())
+  const sourceHtml = createMemo(() => entry.loadSourceHtml())
 
   return (
     <figure class="not-prose my-6 flex flex-col gap-3">
@@ -24,7 +24,7 @@ export function Example(props: { slug: string; showSource?: boolean }) {
             {entry.tag}
           </span>
         </Show>
-        <Suspense
+        <Loading
           fallback={
             <div
               class="h-12 w-12 rounded-md border border-border bg-card/60 shadow-soft"
@@ -33,10 +33,13 @@ export function Example(props: { slug: string; showSource?: boolean }) {
           }
         >
           <entry.Component />
-        </Suspense>
+        </Loading>
       </section>
       <Show when={props.showSource !== false}>
-        <section class="flex flex-col overflow-hidden rounded-[20px] border border-border bg-card">
+        <Loading
+          fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
+        >
+          <section class="flex flex-col overflow-hidden rounded-[20px] border border-border bg-card">
           <div class="flex items-center gap-2.5 border-b border-border px-4 py-2.5 font-mono text-xs text-fg-dim">
             <span class="flex gap-1.5">
               <span class="h-2 w-2 rounded-full bg-[#ff5f56]" />
@@ -45,7 +48,7 @@ export function Example(props: { slug: string; showSource?: boolean }) {
             </span>
             <span class="ml-1.5">{entry.slug}.tsx</span>
             <span class="flex-1" />
-            <CopyButton text={source() ?? ''} disabled={!source()} />
+            <CopyButton text={source()} />
             <Link
               to="/examples/$slug"
               params={{ slug: entry.slug }}
@@ -55,13 +58,9 @@ export function Example(props: { slug: string; showSource?: boolean }) {
               Open ↗
             </Link>
           </div>
-          <Show
-            when={sourceHtml()}
-            fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
-          >
-            {(html) => <div class="shiki-host scrollbar-thin max-h-[420px]" innerHTML={html()} />}
-          </Show>
-        </section>
+            <div class="shiki-host scrollbar-thin max-h-[420px]" innerHTML={sourceHtml()} />
+          </section>
+        </Loading>
       </Show>
     </figure>
   )

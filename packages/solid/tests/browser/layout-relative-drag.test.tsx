@@ -47,7 +47,7 @@ describe('Relative projection targets: Drag', () => {
 
     render(() => {
       onSettled(() => {
-        setState(!state())
+        setState((current) => !current)
       })
       return (
         <motion.div

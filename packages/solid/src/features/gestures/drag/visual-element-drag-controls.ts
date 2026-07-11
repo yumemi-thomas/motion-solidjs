@@ -42,6 +42,7 @@ import type { MotionProps } from '@/components'
 import type { Axis, BoundingBox, Point } from 'motion-utils'
 
 export interface DragControlOptions {
+  distanceThreshold?: number
   snapToCursor?: boolean
   cursorProgress?: Point
 }
@@ -75,6 +76,8 @@ export class VisualElementDragControls {
   private state: MotionHandle
 
   private panSession?: PanSession
+  private latestPointerEvent: PointerEvent | null = null
+  private latestPanInfo: PanInfo | null = null
 
   // This is a reference to the global drag gesture lock (motion-dom's
   // `isDragging` state, shared with its gesture gating), ensuring only one
@@ -117,10 +120,14 @@ export class VisualElementDragControls {
     return this.state.visualElement
   }
 
-  start(originEvent: PointerEvent, { snapToCursor = false }: DragControlOptions = {}) {
+  start(
+    originEvent: PointerEvent,
+    { snapToCursor = false, distanceThreshold }: DragControlOptions = {},
+  ) {
     /**
      * Don't start dragging if this component is exiting
      */
+    if (this.state.isExiting) return
     const onSessionStart = (event: PointerEvent) => {
       if (snapToCursor) {
         this.snapToCursor(extractEventInfo(event, 'page').point)
@@ -141,6 +148,8 @@ export class VisualElementDragControls {
         if (!this.openGlobalLock) return
       }
 
+      this.latestPointerEvent = event
+      this.latestPanInfo = info
       this.isDragging = true
 
       this.currentDirection = null
@@ -189,7 +198,8 @@ export class VisualElementDragControls {
     }
 
     const onMove = (event: PointerEvent, info: PanInfo) => {
-      // latestPointerEvent = event
+      this.latestPointerEvent = event
+      this.latestPanInfo = info
       const { dragPropagation, dragDirectionLock, onDirectionLock, onDrag } = this.getProps()
       // If we didn't successfully receive the gesture lock, early return.
       if (!dragPropagation && !this.openGlobalLock) return
@@ -226,7 +236,13 @@ export class VisualElementDragControls {
       onDrag && onDrag(event, info)
     }
 
-    const onSessionEnd = (event: PointerEvent, info: PanInfo) => this.stop(event, info)
+    const onSessionEnd = (event: PointerEvent, info: PanInfo) => {
+      this.latestPointerEvent = event
+      this.latestPanInfo = info
+      this.stop(event, info)
+      this.latestPointerEvent = null
+      this.latestPanInfo = null
+    }
 
     const resumeAnimation = () =>
       eachAxis(
@@ -251,23 +267,26 @@ export class VisualElementDragControls {
       {
         transformPagePoint: this.visualElement.getTransformPagePoint(),
         dragSnapToOrigin,
+        distanceThreshold,
         contextWindow: getContextWindow(this.visualElement),
         element,
       },
     )
   }
 
-  private stop(event: PointerEvent, info: PanInfo) {
+  stop(event?: PointerEvent, info?: PanInfo) {
+    const finalEvent = event ?? this.latestPointerEvent
+    const finalPanInfo = info ?? this.latestPanInfo
     const isDragging = this.isDragging
     this.cancel()
-    if (!isDragging) return
+    if (!isDragging || !finalEvent || !finalPanInfo) return
 
-    const { velocity } = info
+    const { velocity } = finalPanInfo
     this.startAnimation(velocity)
 
     const { onDragEnd } = this.getProps()
     if (onDragEnd) {
-      frame.postRender(() => onDragEnd(event, info))
+      frame.postRender(() => onDragEnd(finalEvent, finalPanInfo))
     }
   }
 

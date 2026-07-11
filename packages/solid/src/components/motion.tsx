@@ -168,7 +168,11 @@ function createMotionComponent(
         : undefined
 
       const childContent = () =>
-        customMotionValueChild ? customMotionValueChild() : <MotionChildren children={props.children} />
+        customMotionValueChild ? (
+          customMotionValueChild()
+        ) : (
+          <MotionChildren children={props.children} />
+        )
 
       return (
         <motionAttrs.Provider>
@@ -200,7 +204,7 @@ const createMotionNamespace = (renderer?: typeof createVisualElement): MotionCom
  *
  * @example
  * ```ts
- * import { domMax } from 'motion-solidjs/features/dom-max'
+ * import { createMotionComponentWithFeatures, domMax } from 'motion-solidjs'
  * export const motion = createMotionComponentWithFeatures(domMax)
  * // <motion.div animate={{ opacity: 1 }} />
  * ```

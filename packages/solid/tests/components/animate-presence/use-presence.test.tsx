@@ -216,10 +216,7 @@ describe('usePresenceData', () => {
       const data = usePresenceData<number>()
       const [isPresent] = usePresence()
       return (
-        <div
-          id="test-div"
-          style={{ opacity: String(isPresent() ? (data() ?? 0) / 2 : data()) }}
-        />
+        <div id="test-div" style={{ opacity: String(isPresent() ? (data() ?? 0) / 2 : data()) }} />
       )
     }
 

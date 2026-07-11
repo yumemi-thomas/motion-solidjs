@@ -1,5 +1,5 @@
 import { motion } from 'motion-solidjs'
-import { For, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, createSignal, onSettled } from 'solid-js'
 
 export const meta = {
   slug: 'layout-shuffle',
@@ -18,9 +18,9 @@ function shuffle<T>(input: readonly T[]) {
 export default function LayoutShuffle() {
   const [order, setOrder] = createSignal<string[]>([...initialOrder])
 
-  onMount(() => {
+  onSettled(() => {
     const id = window.setInterval(() => setOrder((o) => shuffle(o)), 1000)
-    onCleanup(() => window.clearInterval(id))
+    return () => window.clearInterval(id)
   })
 
   return (

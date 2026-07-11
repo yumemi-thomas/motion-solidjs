@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { defineConfig } from 'vite'
 import { tanstackStart } from '@tanstack/solid-start/plugin/vite'
+import { nitro } from 'nitro/vite'
 import viteSolid from 'vite-plugin-solid'
 import tailwindcss from '@tailwindcss/vite'
 import mdx from '@mdx-js/rollup'
@@ -53,6 +54,21 @@ export default defineConfig({
       }),
     },
     tanstackStart(),
+    nitro(),
+    // Nitro marks every client chunk as an entry. TanStack Start's manifest has
+    // one real client entry (`assets/index-*`), so normalize the remaining flags.
+    {
+      name: 'normalize-nitro-client-entries',
+      enforce: 'pre',
+      generateBundle(_options, bundle) {
+        if (this.environment.name !== 'client') return
+        for (const entry of Object.values(bundle)) {
+          if (entry.type === 'chunk' && entry.isEntry && !entry.fileName.startsWith('assets/index-')) {
+            entry.isEntry = false
+          }
+        }
+      },
+    },
     viteSolid({ ssr: true, extensions: ['.mdx'] }),
   ],
 })

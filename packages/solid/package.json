@@ -1,6 +1,6 @@
 {
   "name": "motion-solidjs",
-  "version": "0.6.0",
+  "version": "0.7.0-beta.0",
   "description": "Motion-compatible animation primitives for SolidJS",
   "keywords": [
     "motion",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yumemi-thomas/motion-solidjs.git",
+    "url": "git+https://github.com/yumemi-thomas/motion-solidjs.git",
     "directory": "packages/solid"
   },
   "files": [

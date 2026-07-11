@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.7.0-beta.0
+
+Solid 2.0 release line — published under the `next` dist-tag (`npm i motion-solidjs@next`).
+The `latest` tag stays on the Solid 1.x line (0.6.x).
+
+### Changed
+
+- **BREAKING: requires Solid 2.0.** Peer dependencies are now
+  `solid-js@^2.0.0-beta.17` and `@solidjs/web@^2.0.0-beta.17`; web projects must set
+  `"jsxImportSource": "@solidjs/web"`. The build ships as `dist/v2`; both the `.` and
+  `./v2` exports serve it (the 1.x `./v1` export lives on the 0.6.x line).
+- Full internal migration to the Solid 2.0 reactivity model: split
+  `createEffect(compute, apply)`, `onSettled` lifecycles, context-as-provider,
+  microtask batching, and per-render-root event delegation (Portal content inside
+  `AnimatePresence` now receives events under 2.0's delegation model).
+
+### Added
+
+- `<AnimatePresence anchorY="top" | "bottom">` — vertical anchoring for `popLayout`
+  exits, alongside `anchorX` (ports the motion/react option).
+- `<MotionConfig skipAnimations>` — tree-scoped instant completion of all animations,
+  for E2E and visual-regression testing (ports the motion/react option).
+- `createSpring(source, { skipInitialAnimation })` — jump on the first source change
+  instead of animating to it; new exported `CreateSpringOptions` type.
+- `API-DIVERGENCES.md` — documents every intentional API difference from motion/react
+  (naming, styling, presence semantics, omitted React-specific APIs).
+- Test-parity sweep against motion/react's suite (~66 ported cases): AnimatePresence
+  orchestration (rapid key switches, exit-variant propagation, `mode="wait"`
+  exclusivity), the `will-change` lifecycle incl. SSR output, and previously untested
+  primitives (`createCycle`, `createAnimationFrame`, `createVelocity` tracking,
+  `createAnimate` scope lifecycle). The client suite runs under a zero-tolerance
+  Solid diagnostics guard: any reactivity misuse diagnostic fails the test.
+
+### Fixed
+
+- `useIsPresent()` / `usePresence()` now flip to `false` when `<AnimatePresence>`
+  begins exiting the component (per child — still-present siblings keep reading
+  `true`). Note: bindings inside an exiting subtree cannot re-render under Solid's
+  ownership model; read the accessor imperatively (see `API-DIVERGENCES.md`).
+- `MotionConfig isStatic` no longer creates or mounts projection nodes — static trees
+  carry no layout-projection infrastructure, matching motion/react.
+
 ## 0.6.0
 
 ### Changed

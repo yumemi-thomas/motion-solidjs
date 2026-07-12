@@ -40,13 +40,30 @@ function getScrollAmount(
   scrollElement: HTMLElement,
   axis: 'x' | 'y',
 ): { amount: number; edge: ActiveEdge; start: number; end: number } {
-  const rect = scrollElement.getBoundingClientRect()
+  // Upstream derives the edge zones from the scroll element's border box.
+  // That's wrong for document-level scrolling: body/html border boxes
+  // routinely do NOT contain their overflowing content (viewport-height app
+  // shells), so once the page is scrolled, `rect.bottom` lands far above the
+  // viewport — or thousands of px off-screen — and the "edge distance" turns
+  // hugely negative, firing a max-intensity scroll from a drag anywhere on
+  // the page (`intensity²` is unclamped). The document's scrollport is the
+  // viewport itself.
+  const isDocumentScroll =
+    scrollElement === document.body || scrollElement === document.documentElement
 
-  const start = axis === 'x' ? Math.max(0, rect.left) : Math.max(0, rect.top)
-  const end =
-    axis === 'x'
-      ? Math.min(window.innerWidth, rect.right)
-      : Math.min(window.innerHeight, rect.bottom)
+  let start: number
+  let end: number
+  if (isDocumentScroll) {
+    start = 0
+    end = axis === 'x' ? window.innerWidth : window.innerHeight
+  } else {
+    const rect = scrollElement.getBoundingClientRect()
+    start = axis === 'x' ? Math.max(0, rect.left) : Math.max(0, rect.top)
+    end =
+      axis === 'x'
+        ? Math.min(window.innerWidth, rect.right)
+        : Math.min(window.innerHeight, rect.bottom)
+  }
 
   const distanceFromStart = pointerPosition - start
   const distanceFromEnd = end - pointerPosition

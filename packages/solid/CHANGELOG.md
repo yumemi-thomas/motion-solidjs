@@ -10,15 +10,20 @@
   before the press gesture's end handler checks `isDragActive()`. This also
   restores `onTap`/`onTapCancel` firing after a drag.
 
-### Changed
+### Fixed (auto-scroll)
 
-- **Deliberate divergence from motion/react:** Reorder auto-scroll now only
-  runs while scrolling can reveal more of the group. Upstream scrolls the
-  scrollable ancestor whenever the dragged pointer nears its edge — for a
-  small, fully visible list on a long page this drags the document to its
-  end (the original "Reorder a list scrolls the page to the bottom" report).
-  Lists that genuinely overflow their scrollport keep auto-scrolling as
-  before.
+- **Dragging a Reorder item no longer slams the page to the bottom.** Two
+  fixes to the auto-scroll ported from upstream:
+  - Document-level auto-scroll derives its edge zones from the viewport, not
+    from `body`'s border box. In app shells where content overflows a
+    viewport-height body (this docs site included), the body rect put the
+    "bottom edge" thousands of px off-screen once scrolled, so the unclamped
+    `intensity²` fired a single ~70,000px `scrollBy` from a drag anywhere on
+    the page. This is an upstream motion/react bug reproduced verbatim.
+  - Deliberate divergence: auto-scroll only runs while scrolling can reveal
+    more of the group (`canRevealGroupContent`). A small fully visible list
+    on a long page never scrolls the document; lists that genuinely overflow
+    their scrollport keep auto-scrolling exactly like upstream.
 - `Reorder` parity sweep against motion/react:
   - `checkReorder` returns the order unchanged when instantaneous velocity is 0
     (upstream behaviour; the offset-direction fallback is removed).

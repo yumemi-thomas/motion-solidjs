@@ -82,10 +82,11 @@ async function dragTowardBottomEdge(el: HTMLElement) {
   await wait(100)
 }
 
-function mount(items: string[]) {
+function mount(items: string[], topSpacer = 0) {
   const [values, setValues] = createSignal(items)
   render(() => (
     <>
+      <div style={{ height: `${topSpacer}px` }} />
       <Reorder.Group axis="y" values={values()} onReorder={setValues}>
         <For each={values()}>
           {(item) => (
@@ -102,6 +103,45 @@ function mount(items: string[]) {
 }
 
 describe('Reorder window auto-scroll', () => {
+  it('does not scroll when body is viewport-sized and content overflows it (docs layout)', async () => {
+    // The docs app's body is a viewport-height flex column whose content
+    // overflows it, so body.getBoundingClientRect() does NOT contain the
+    // page content. Deriving the scroll edge from that rect put the "end"
+    // thousands of px off-screen once scrolled, firing a max-intensity
+    // scrollBy from a drag anywhere on the page.
+    const style = document.createElement('style')
+    style.textContent = 'body { height: 100vh !important; min-height: 100vh !important; }'
+    document.head.append(style)
+    try {
+      // List sits 800px down the page; scrolled there it fills the top of
+      // the viewport while body's border box ends far above it.
+      mount(['a', 'b', 'c', 'd'], 800)
+      await wait(100)
+      window.scrollTo(0, 800)
+      await wait(100)
+
+      const itemA = document.querySelector('#a') as HTMLElement
+      const rect = itemA.getBoundingClientRect()
+      const x = rect.left + rect.width / 2
+      const startY = rect.top + rect.height / 2
+      firePointer(itemA, 'pointerdown', x, startY)
+      await nextFrame()
+      // A small mid-viewport drag — nowhere near the real viewport edge.
+      for (let step = 1; step <= 4; step++) {
+        firePointer(window, 'pointermove', x, startY + step * 10)
+        await nextFrame()
+        await wait(20)
+      }
+      firePointer(window, 'pointerup', x, startY + 40)
+      await nextFrame()
+      await wait(100)
+
+      expect(window.scrollY).toBe(800)
+    } finally {
+      style.remove()
+    }
+  })
+
   it('does not scroll the document when the group is fully visible', async () => {
     // 4 items (200px) — fully visible in the 660px viewport, page scrollable
     // via the spacer below.

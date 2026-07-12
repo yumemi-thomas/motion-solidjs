@@ -58,7 +58,6 @@ export function createPresenceRegistration(
 
   const runExit = async (element: MotionElement) => {
     if (!lifecycle.isAttached()) lifecycle.attach(element)
-    handle.getSnapshot(handle.options, false)
 
     const exitPromise = handle.setActive('exit', true)
     if (!handle.options.layoutId) {
@@ -84,9 +83,11 @@ export function createPresenceRegistration(
     register(element) {
       const presence = handle.options.presenceContext
       if (!presence?.register) return
-      unregisterFromPresence = presence.register(element, () => runExit(element))
-
-      presence.registerEnter?.(element, runEnter)
+      unregisterFromPresence = presence.register(element, {
+        snapshot: (isPresent) => handle.getSnapshot(handle.options, isPresent),
+        exit: () => runExit(element),
+        enter: runEnter,
+      })
     },
     unregister() {
       unregisterFromPresence?.()

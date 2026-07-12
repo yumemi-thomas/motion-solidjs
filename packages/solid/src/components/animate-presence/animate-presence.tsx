@@ -1,13 +1,11 @@
-import { children, createRenderEffect, createSignal, onCleanup, onSettled, Show } from 'solid-js'
+import { children, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { resolveElements, resolveFirst } from '@solid-primitives/refs'
 import { createListTransition, createSwitchTransition } from '@solid-primitives/transition-group'
 import { isServer, registerDelegatedRoot } from '@solidjs/web'
 import { frame } from 'motion-dom'
-import type { PresenceContextProps } from 'motion-dom'
 import { createMotionConfig } from '@/components/motion-config/context'
-import { mountedStates } from '@/core/create-motion'
-import { PresenceContext, provideAnimatePresence } from './presence'
+import { createPresenceOrchestrator, type PresenceOrchestrator } from './presence'
 
 // Solid 2.0 delegates events per render-root. A `<Portal>` (the common modal
 // pattern) renders into `document.body` and registers it as a delegation
@@ -120,148 +118,37 @@ function createPopLayout(props: AnimatePresenceProps) {
   }
 }
 
-// Each Presence owns a local registry of runExit closures keyed by element.
-// Motion children register on attach; transition-group's onExit walks this
-// registry to find every exit closure inside the removed subtree.
-function collectSubtreeExits(
-  root: Element,
-  runExits: Map<Element, () => Promise<void>>,
-): Array<[Element, () => Promise<void>]> {
-  const out: Array<[Element, () => Promise<void>]> = []
-  for (const [el, fn] of runExits) {
-    if (el === root || root.contains(el)) out.push([el, fn])
-  }
-  return out
-}
-
 function createPresenceContainer(props: AnimatePresenceProps) {
   ensureBodyDelegatedRoot()
-  const runExits = new Map<Element, () => Promise<void>>()
-  const runEnters = new Map<Element, () => void>()
   const { addPopStyle, removePopStyle } = createPopLayout(props)
-  const [mounted, setMounted] = createSignal(false)
-  // Mirror onExitComplete into a plain variable so the async .then() below
-  // can invoke the latest callback without a prop read in an async scope.
-  let latestOnExitComplete: VoidFunction | undefined
-  createRenderEffect(
-    () => props.onExitComplete,
-    (onExitComplete) => {
-      latestOnExitComplete = onExitComplete
-    },
-  )
-
-  // motion-dom's presence context shape — features (drag, layout, animate)
-  // still consume this; we plumb our scope through.
-  const motionDomPresenceContext: PresenceContextProps = {
-    id: '0', // motion-dom needs a stable id; one per Presence is fine
-    isPresent: true,
-    register: () => () => {},
-    get initial(): false | undefined {
-      if (mounted()) return undefined
-      return props.initial === false ? false : undefined
-    },
-    get custom() {
-      return props.custom
-    },
-  }
-
-  const ctx: PresenceContext = {
-    get initial() {
-      if (mounted()) return undefined
-      return props.initial
-    },
-    get custom() {
-      return props.custom
-    },
-    motionDomPresenceContext,
-    register(el, runExit) {
-      runExits.set(el, runExit)
-      return () => runExits.delete(el)
-    },
-    registerEnter(el, runEnter) {
-      runEnters.set(el, runEnter)
-    },
-    beforeUnmount(root) {
-      const exiting = collectSubtreeExits(root, runExits)
-      if (exiting.length === 0) {
-        latestOnExitComplete?.()
-        return Promise.resolve()
-      }
-      // Snapshot the layout tree BEFORE popping the exiting node (which reflows
-      // its siblings). Under Solid 2.0's batched flush the reactive getSnapshot
-      // calls otherwise land *after* `addPopStyle`'s reflow, so the sibling /
-      // container layout animations would snapshot post-collapse positions as
-      // their "old" state and animate from a wrong origin (dragging the pinned
-      // exiting element). Forcing the exiting node's snapshot here runs
-      // `willUpdateLayoutTree` against the pre-pop layout.
-      for (const [el] of exiting) {
-        const handle = mountedStates.get(el)
-        handle?.getSnapshot(handle.options, false)
-      }
+  return createPresenceOrchestrator(props, {
+    beforeExit(root) {
       if (root instanceof HTMLElement) addPopStyle(root)
-      return Promise.all(exiting.map((pair) => pair[1]())).then(() => {
-        for (const [el] of exiting) runExits.delete(el)
-        if (root instanceof HTMLElement) removePopStyle(root)
-        latestOnExitComplete?.()
-      })
     },
-    beforeMount(root) {
-      // Deferred to a microtask: createSwitchTransition fires onEnter inside
-      // the surrounding batch (before signal updates commit), so the new
-      // element's createMotionHandle/registerEnter hasn't run yet and the
-      // registry is empty. The microtask lets Solid commit, the element
-      // render, attach run, and registerEnter populate before we walk.
-      // One-shot: each runEnter is deleted after firing.
-      queueMicrotask(() => {
-        for (const [el, fn] of runEnters) {
-          if (el === root || root.contains(el)) {
-            fn()
-            runEnters.delete(el)
-          }
-        }
-      })
+    afterExit(root) {
+      if (root instanceof HTMLElement) removePopStyle(root)
     },
-  }
-
-  provideAnimatePresence(ctx)
-
-  // Block body: onSettled rejects a non-cleanup return value, and the setter
-  // returns its new value.
-  onSettled(() => {
-    setMounted(true)
   })
-
-  onCleanup(() => {
-    runExits.clear()
-    runEnters.clear()
-  })
-
-  return ctx
 }
 
-function enterAdapter(ctx: PresenceContext) {
+function enterAdapter(ctx: PresenceOrchestrator) {
   return (el: Element, done: VoidFunction) => {
     if (!(el instanceof HTMLElement)) {
       done()
       return
     }
-    ctx.beforeMount?.(el)
+    ctx.enter(el)
     done()
   }
 }
 
-function exitAdapter(ctx: PresenceContext) {
+function exitAdapter(ctx: PresenceOrchestrator) {
   return (el: Element, done: VoidFunction) => {
     if (!(el instanceof HTMLElement)) {
       done()
       return
     }
-    const result = ctx.beforeUnmount?.(el)
-    if (result instanceof Promise) {
-      result.then(done)
-    } else {
-      done()
-    }
+    ctx.exit(el).then(done)
   }
 }
 

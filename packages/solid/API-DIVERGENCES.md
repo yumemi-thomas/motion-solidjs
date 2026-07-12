@@ -97,6 +97,19 @@ flip. Read the accessor imperatively — from event handlers on the exiting DOM 
 accessors captured outside the boundary. In motion/react the exiting child stays fully live
 and re-renders with `isPresent === false`; that model does not map onto Solid's ownership.
 
+### Reorder auto-scroll reveal gate
+
+Upstream's Reorder auto-scroll scrolls the nearest scrollable ancestor whenever the dragged
+pointer comes within 50px of that scrollport's edge (with velocity toward it). When the
+ancestor is the document and the list is small and fully visible, this drags the whole page
+to its end — the pan gesture's scroll compensation re-fires the drag update on every scroll,
+so one entry into the edge zone self-sustains without pointer movement. This port gates
+auto-scroll on the group actually extending past the edge being scrolled toward
+(`canRevealGroupContent` in `reorder/auto-scroll.ts`): scrolling only runs while it can
+reveal hidden group content. Lists that genuinely overflow their scrollport behave exactly
+like upstream. Reproduced on motion/react and a candidate for an upstream fix — if upstream
+adopts the gate, this divergence disappears.
+
 ## Under consideration
 
 ### `AnimatePresence.propagate`

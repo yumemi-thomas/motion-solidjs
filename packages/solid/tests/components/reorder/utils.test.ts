@@ -23,9 +23,9 @@ describe('checkReorder', () => {
     expect(next.map(({ value }) => value)).toEqual(['a', 'c', 'b'])
   })
 
-  it('uses offset direction when instantaneous velocity is zero', () => {
-    const next = checkReorder(order, 'b', 60, 0)
-    expect(next.map(({ value }) => value)).toEqual(['a', 'c', 'b'])
+  it('returns the same order when instantaneous velocity is zero (upstream parity)', () => {
+    expect(checkReorder(order, 'b', 60, 0)).toBe(order)
+    expect(checkReorder(order, 'b', -60, 0)).toBe(order)
   })
 
   it('ignores missing items and list edges', () => {

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0-beta.3
+
+### Fixed
+
+- `whileTap` never deactivated after a drag (items stayed stuck at their pressed
+  scale, e.g. `Reorder.Item` keeping `scale: 1.04` forever). Gesture features now
+  mount in upstream's order (`drag` before `tap`), so the drag lock is released
+  before the press gesture's end handler checks `isDragActive()`. This also
+  restores `onTap`/`onTapCancel` firing after a drag.
+
+### Changed
+
+- `Reorder` parity sweep against motion/react:
+  - `checkReorder` returns the order unchanged when instantaneous velocity is 0
+    (upstream behaviour; the offset-direction fallback is removed).
+  - `Reorder.Item` no longer forces `dragElastic: 0.5` / `dragMomentum: true` —
+    both now inherit the drag gesture defaults (`0.35` elastic), like upstream.
+  - `Reorder.Item`'s internal props (`dragSnapToOrigin`, `layoutDependency`,
+    `layout`, `style`, drag handlers) always win over the user prop spread,
+    matching upstream's prop precedence.
+- New browser-mode regression coverage: reorder on scrolled pages (scroll
+  between mount and drag, scroll-back-up after a reorder) and `whileTap` reset
+  after both reordering and plain drags.
+
 ## 0.7.0-beta.0
 
 Solid 2.0 release line — published under the `next` dist-tag (`npm i motion-solidjs@next`).

@@ -11,15 +11,12 @@ export function checkReorder<T>(
   offset: number,
   velocity: number,
 ): ItemData<T>[] {
+  if (!velocity) return order
+
   const index = order.findIndex((item) => item.value === value)
   if (index === -1) return order
 
-  // Velocity wins; fall back to offset when the pointer is momentarily still.
-  const direction = velocity !== 0 ? velocity : offset
-
-  if (!direction) return order
-
-  const nextOffset = direction > 0 ? 1 : -1
+  const nextOffset = velocity > 0 ? 1 : -1
   const nextItem = order[index + nextOffset]
 
   if (!nextItem) return order

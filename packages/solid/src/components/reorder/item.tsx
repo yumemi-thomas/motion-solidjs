@@ -41,12 +41,20 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
     if (isDragging) context.endDrag()
   })
 
+  // Every key set below is stripped from the spread so internals always win —
+  // upstream Item.tsx achieves the same by placing them after `{...props}`.
+  // dragElastic/dragMomentum are deliberately not controlled here — they flow
+  // through the spread and fall back to the drag gesture's own defaults, as
+  // upstream.
   const rest = omit(
     props,
     'value',
     'as',
     'style',
     'drag',
+    'layout',
+    'layoutDependency',
+    'dragSnapToOrigin',
     'onDrag',
     'onDragStart',
     'onDragEnd',
@@ -67,8 +75,6 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
       layoutDependency={context.values()}
       drag={props.drag ?? axis()}
       dragSnapToOrigin
-      dragElastic={props.dragElastic ?? 0.5}
-      dragMomentum={props.dragMomentum ?? true}
       style={{ ...userStyle(), x: point.x, y: point.y, 'z-index': zIndex }}
       onLayoutMeasure={(measured, prevMeasured) => {
         context.registerItem(props.value, measured)

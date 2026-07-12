@@ -1,6 +1,6 @@
 {
   "name": "motion-solidjs",
-  "version": "0.7.0-beta.2",
+  "version": "0.7.0-beta.3",
   "description": "Motion-compatible animation primitives for SolidJS",
   "keywords": [
     "motion",

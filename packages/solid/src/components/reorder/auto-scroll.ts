@@ -1,6 +1,7 @@
 // Port of motion-upstream's Reorder/utils/auto-scroll.ts. Mirrors upstream
 // constants, WeakMap-keyed edge/limit tracking, and page→viewport coord
-// adjustment so behaviour stays in lockstep.
+// adjustment so behaviour stays in lockstep — except the reveal gate below,
+// a deliberate divergence documented on `canRevealGroupContent`.
 
 const threshold = 50
 const maxSpeed = 25
@@ -38,7 +39,7 @@ function getScrollAmount(
   pointerPosition: number,
   scrollElement: HTMLElement,
   axis: 'x' | 'y',
-): { amount: number; edge: ActiveEdge } {
+): { amount: number; edge: ActiveEdge; start: number; end: number } {
   const rect = scrollElement.getBoundingClientRect()
 
   const start = axis === 'x' ? Math.max(0, rect.left) : Math.max(0, rect.top)
@@ -52,13 +53,35 @@ function getScrollAmount(
 
   if (distanceFromStart < threshold) {
     const intensity = 1 - distanceFromStart / threshold
-    return { amount: -maxSpeed * intensity * intensity, edge: 'start' }
+    return { amount: -maxSpeed * intensity * intensity, edge: 'start', start, end }
   } else if (distanceFromEnd < threshold) {
     const intensity = 1 - distanceFromEnd / threshold
-    return { amount: maxSpeed * intensity * intensity, edge: 'end' }
+    return { amount: maxSpeed * intensity * intensity, edge: 'end', start, end }
   }
 
-  return { amount: 0, edge: null }
+  return { amount: 0, edge: null, start, end }
+}
+
+/**
+ * Deliberate divergence from upstream: only auto-scroll while more of the
+ * group lies hidden beyond the edge being scrolled toward. Upstream scrolls
+ * the scrollable ancestor whenever the pointer nears its edge — for a small,
+ * fully visible list on a long document that drags the page to its end even
+ * though scrolling cannot reveal anything useful (the scroll-compensation
+ * feedback loop then sustains it without pointer movement). Scrolling is
+ * only useful while it can bring hidden group content into the scrollport.
+ */
+function canRevealGroupContent(
+  groupElement: Element,
+  axis: 'x' | 'y',
+  edge: 'start' | 'end',
+  visibleStart: number,
+  visibleEnd: number,
+): boolean {
+  const groupRect = groupElement.getBoundingClientRect()
+  const groupStart = axis === 'x' ? groupRect.left : groupRect.top
+  const groupEnd = axis === 'x' ? groupRect.right : groupRect.bottom
+  return edge === 'end' ? groupEnd > visibleEnd : groupStart < visibleStart
 }
 
 /**
@@ -109,13 +132,14 @@ export function createAutoScrollSession(): AutoScrollSession {
     const viewportPointerPosition =
       pointerPosition - (axis === 'x' ? window.scrollX : window.scrollY)
 
-    const { amount: scrollAmount, edge } = getScrollAmount(
-      viewportPointerPosition,
-      scrollableAncestor,
-      axis,
-    )
+    const {
+      amount: scrollAmount,
+      edge,
+      start,
+      end,
+    } = getScrollAmount(viewportPointerPosition, scrollableAncestor, axis)
 
-    if (edge === null) {
+    if (edge === null || !canRevealGroupContent(groupElement, axis, edge, start, end)) {
       activeScrollEdge.delete(scrollableAncestor)
       initialScrollLimits.delete(scrollableAncestor)
       return

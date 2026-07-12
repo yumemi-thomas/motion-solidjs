@@ -11,6 +11,10 @@ function createScrollableGroup() {
   scrollable.getBoundingClientRect = () =>
     ({ top: 0, bottom: 200, left: 0, right: 200, width: 200, height: 200 }) as DOMRect
   const group = document.createElement('ul')
+  // The group overflows the scrollport (bottom 1000 > visible 200) so the
+  // reveal gate allows auto-scroll — jsdom rects default to all zeros.
+  group.getBoundingClientRect = () =>
+    ({ top: 0, bottom: 1000, left: 0, right: 200, width: 200, height: 1000 }) as DOMRect
   scrollable.append(group)
   document.body.append(scrollable)
   return { group, scrollable }

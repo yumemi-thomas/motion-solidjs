@@ -12,6 +12,13 @@
 
 ### Changed
 
+- **Deliberate divergence from motion/react:** Reorder auto-scroll now only
+  runs while scrolling can reveal more of the group. Upstream scrolls the
+  scrollable ancestor whenever the dragged pointer nears its edge — for a
+  small, fully visible list on a long page this drags the document to its
+  end (the original "Reorder a list scrolls the page to the bottom" report).
+  Lists that genuinely overflow their scrollport keep auto-scrolling as
+  before.
 - `Reorder` parity sweep against motion/react:
   - `checkReorder` returns the order unchanged when instantaneous velocity is 0
     (upstream behaviour; the offset-direction fallback is removed).

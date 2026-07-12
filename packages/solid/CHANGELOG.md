@@ -1,16 +1,8 @@
 # Changelog
 
-## 0.7.0-beta.3
+## 0.7.0-beta.4
 
 ### Fixed
-
-- `whileTap` never deactivated after a drag (items stayed stuck at their pressed
-  scale, e.g. `Reorder.Item` keeping `scale: 1.04` forever). Gesture features now
-  mount in upstream's order (`drag` before `tap`), so the drag lock is released
-  before the press gesture's end handler checks `isDragActive()`. This also
-  restores `onTap`/`onTapCancel` firing after a drag.
-
-### Fixed (auto-scroll)
 
 - **Dragging a Reorder item no longer slams the page to the bottom.** Two
   fixes to the auto-scroll ported from upstream:
@@ -24,6 +16,19 @@
     more of the group (`canRevealGroupContent`). A small fully visible list
     on a long page never scrolls the document; lists that genuinely overflow
     their scrollport keep auto-scrolling exactly like upstream.
+
+## 0.7.0-beta.3
+
+### Fixed
+
+- `whileTap` never deactivated after a drag (items stayed stuck at their pressed
+  scale, e.g. `Reorder.Item` keeping `scale: 1.04` forever). Gesture features now
+  mount in upstream's order (`drag` before `tap`), so the drag lock is released
+  before the press gesture's end handler checks `isDragActive()`. This also
+  restores `onTap`/`onTapCancel` firing after a drag.
+
+### Changed
+
 - `Reorder` parity sweep against motion/react:
   - `checkReorder` returns the order unchanged when instantaneous velocity is 0
     (upstream behaviour; the offset-direction fallback is removed).

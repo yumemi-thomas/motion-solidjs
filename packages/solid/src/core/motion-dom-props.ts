@@ -2,7 +2,7 @@ import type { MotionNodeOptions } from 'motion-dom'
 
 import type { PresenceContext } from '@/components/animate-presence/presence'
 import type { Options } from '@/types'
-import type { MotionStyleRecord } from './render-style'
+import type { MotionStyleRecord } from './motion-attrs-style'
 
 /**
  * Options after internal resolution. The userland `style` prop is the strict

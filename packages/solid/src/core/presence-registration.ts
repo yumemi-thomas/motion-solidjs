@@ -9,7 +9,6 @@ export interface PresenceRegistrationLifecycle {
   isAttached(): boolean
   getElement(): MotionElement | null
   replayInitialAnimation(): void
-  setPresenceContainer(element: HTMLElement | null): void
 }
 
 export interface PresenceRegistration {
@@ -59,7 +58,6 @@ export function createPresenceRegistration(
 
   const runExit = async (element: MotionElement) => {
     if (!lifecycle.isAttached()) lifecycle.attach(element)
-    lifecycle.setPresenceContainer(element instanceof HTMLElement ? element : null)
     handle.getSnapshot(handle.options, false)
 
     const exitPromise = handle.setActive('exit', true)

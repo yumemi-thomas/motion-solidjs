@@ -8,47 +8,11 @@ const maxSpeed = 25
 const overflowStyles = new Set(['auto', 'scroll'])
 
 /**
- * Tracks the initial scroll limit per scrollable element. We snapshot the
- * limit when an edge becomes active and refuse to scroll past it; this
- * prevents the drag from triggering virtualised content to grow the
- * scrollable area indefinitely (Bug 1 fix in upstream).
- */
-const initialScrollLimits = new WeakMap<HTMLElement, number>()
-
-/**
  * Tracks which edge is currently driving the auto-scroll for a given
  * scrollable element. `"start"` is top (or left for the x axis), `"end"`
  * is bottom (or right).
  */
 type ActiveEdge = 'start' | 'end' | null
-const activeScrollEdge = new WeakMap<HTMLElement, ActiveEdge>()
-
-/**
- * The Reorder.Group element that initiated the current drag. Stored so
- * `resetAutoScrollState` can find the scrollable ancestor on drag end
- * without re-deriving it from a stale element reference.
- */
-let currentGroupElement: Element | null = null
-
-/**
- * Clears all auto-scroll bookkeeping for the most recently dragged group.
- * Called from Reorder.Item's onDragEnd. Mirrors upstream's `resetAutoScrollState`.
- */
-export function resetAutoScrollState(): void {
-  if (currentGroupElement) {
-    const scrollableAncestor = findScrollableAncestor(currentGroupElement, 'y')
-    if (scrollableAncestor) {
-      activeScrollEdge.delete(scrollableAncestor)
-      initialScrollLimits.delete(scrollableAncestor)
-    }
-    const scrollableAncestorX = findScrollableAncestor(currentGroupElement, 'x')
-    if (scrollableAncestorX && scrollableAncestorX !== scrollableAncestor) {
-      activeScrollEdge.delete(scrollableAncestorX)
-      initialScrollLimits.delete(scrollableAncestorX)
-    }
-    currentGroupElement = null
-  }
-}
 
 function isScrollableElement(element: Element, axis: 'x' | 'y'): boolean {
   const style = getComputedStyle(element)
@@ -104,84 +68,113 @@ function getScrollAmount(
  * `maxSpeed * intensity^2` pixels. Velocity-gated entry prevents
  * stationary drags inside the threshold zone from auto-scrolling.
  */
-export function autoScrollIfNeeded(
-  groupElement: Element | null,
-  pointerPosition: number,
-  axis: 'x' | 'y',
-  velocity: number,
-): void {
-  if (!groupElement) return
+export interface AutoScrollSession {
+  update(
+    groupElement: Element | null,
+    pointerPosition: number,
+    axis: 'x' | 'y',
+    velocity: number,
+  ): void
+  end(): void
+}
 
-  currentGroupElement = groupElement
+/** Own all auto-scroll bookkeeping for one Reorder.Group drag session. */
+export function createAutoScrollSession(): AutoScrollSession {
+  const initialScrollLimits = new WeakMap<HTMLElement, number>()
+  const activeScrollEdge = new WeakMap<HTMLElement, ActiveEdge>()
+  let currentGroupElement: Element | null = null
 
-  const scrollableAncestor = findScrollableAncestor(groupElement, axis)
-  if (!scrollableAncestor) return
+  const end = () => {
+    if (!currentGroupElement) return
+    const scrollableAncestorY = findScrollableAncestor(currentGroupElement, 'y')
+    const scrollableAncestorX = findScrollableAncestor(currentGroupElement, 'x')
+    for (const ancestor of [scrollableAncestorY, scrollableAncestorX]) {
+      if (!ancestor) continue
+      activeScrollEdge.delete(ancestor)
+      initialScrollLimits.delete(ancestor)
+    }
+    currentGroupElement = null
+  }
 
-  // Gesture system reports page coordinates, but getBoundingClientRect is
-  // viewport-relative — subtract page scroll to align them.
-  const viewportPointerPosition = pointerPosition - (axis === 'x' ? window.scrollX : window.scrollY)
+  const update: AutoScrollSession['update'] = (groupElement, pointerPosition, axis, velocity) => {
+    if (!groupElement) return
 
-  const { amount: scrollAmount, edge } = getScrollAmount(
-    viewportPointerPosition,
-    scrollableAncestor,
-    axis,
-  )
+    currentGroupElement = groupElement
 
-  if (edge === null) {
-    activeScrollEdge.delete(scrollableAncestor)
-    initialScrollLimits.delete(scrollableAncestor)
+    const scrollableAncestor = findScrollableAncestor(groupElement, axis)
+    if (!scrollableAncestor) return
+
+    // Gesture system reports page coordinates, but getBoundingClientRect is
+    // viewport-relative — subtract page scroll to align them.
+    const viewportPointerPosition =
+      pointerPosition - (axis === 'x' ? window.scrollX : window.scrollY)
+
+    const { amount: scrollAmount, edge } = getScrollAmount(
+      viewportPointerPosition,
+      scrollableAncestor,
+      axis,
+    )
+
+    if (edge === null) {
+      activeScrollEdge.delete(scrollableAncestor)
+      initialScrollLimits.delete(scrollableAncestor)
+      return
+    }
+
+    const currentActiveEdge = activeScrollEdge.get(scrollableAncestor)
+
+    const isDocumentScroll =
+      scrollableAncestor === document.body || scrollableAncestor === document.documentElement
+
+    if (currentActiveEdge !== edge) {
+      // Velocity-gated entry: stationary drags inside the threshold zone
+      // must not start auto-scrolling.
+      const shouldStart = (edge === 'start' && velocity < 0) || (edge === 'end' && velocity > 0)
+      if (!shouldStart) return
+
+      activeScrollEdge.set(scrollableAncestor, edge)
+
+      const maxScroll =
+        axis === 'x'
+          ? scrollableAncestor.scrollWidth -
+            (isDocumentScroll ? window.innerWidth : scrollableAncestor.clientWidth)
+          : scrollableAncestor.scrollHeight -
+            (isDocumentScroll ? window.innerHeight : scrollableAncestor.clientHeight)
+
+      initialScrollLimits.set(scrollableAncestor, maxScroll)
+    }
+
+    // Cap at initial limit so virtualised content can't grow the scroll area
+    // indefinitely under the pointer (upstream Bug 1).
+    if (scrollAmount > 0) {
+      const initialLimit = initialScrollLimits.get(scrollableAncestor)!
+      const currentScroll =
+        axis === 'x'
+          ? isDocumentScroll
+            ? window.scrollX
+            : scrollableAncestor.scrollLeft
+          : isDocumentScroll
+            ? window.scrollY
+            : scrollableAncestor.scrollTop
+      if (currentScroll >= initialLimit) return
+    }
+
+    if (axis === 'x') {
+      if (isDocumentScroll) {
+        window.scrollBy({ left: scrollAmount })
+      } else {
+        scrollableAncestor.scrollLeft += scrollAmount
+      }
+    } else {
+      if (isDocumentScroll) {
+        window.scrollBy({ top: scrollAmount })
+      } else {
+        scrollableAncestor.scrollTop += scrollAmount
+      }
+    }
+
     return
   }
 
-  const currentActiveEdge = activeScrollEdge.get(scrollableAncestor)
-
-  const isDocumentScroll =
-    scrollableAncestor === document.body || scrollableAncestor === document.documentElement
-
-  if (currentActiveEdge !== edge) {
-    // Velocity-gated entry: stationary drags inside the threshold zone
-    // must not start auto-scrolling.
-    const shouldStart = (edge === 'start' && velocity < 0) || (edge === 'end' && velocity > 0)
-    if (!shouldStart) return
-
-    activeScrollEdge.set(scrollableAncestor, edge)
-
-    const maxScroll =
-      axis === 'x'
-        ? scrollableAncestor.scrollWidth -
-          (isDocumentScroll ? window.innerWidth : scrollableAncestor.clientWidth)
-        : scrollableAncestor.scrollHeight -
-          (isDocumentScroll ? window.innerHeight : scrollableAncestor.clientHeight)
-
-    initialScrollLimits.set(scrollableAncestor, maxScroll)
-  }
-
-  // Cap at initial limit so virtualised content can't grow the scroll area
-  // indefinitely under the pointer (upstream Bug 1).
-  if (scrollAmount > 0) {
-    const initialLimit = initialScrollLimits.get(scrollableAncestor)!
-    const currentScroll =
-      axis === 'x'
-        ? isDocumentScroll
-          ? window.scrollX
-          : scrollableAncestor.scrollLeft
-        : isDocumentScroll
-          ? window.scrollY
-          : scrollableAncestor.scrollTop
-    if (currentScroll >= initialLimit) return
-  }
-
-  if (axis === 'x') {
-    if (isDocumentScroll) {
-      window.scrollBy({ left: scrollAmount })
-    } else {
-      scrollableAncestor.scrollLeft += scrollAmount
-    }
-  } else {
-    if (isDocumentScroll) {
-      window.scrollBy({ top: scrollAmount })
-    } else {
-      scrollableAncestor.scrollTop += scrollAmount
-    }
-  }
+  return { update, end }
 }

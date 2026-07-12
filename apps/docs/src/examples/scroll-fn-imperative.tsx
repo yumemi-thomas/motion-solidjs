@@ -17,15 +17,15 @@ export default function ScrollFnImperativeExample() {
   createEffect(
     () => [container(), bar()] as const,
     ([root, bare]) => {
-    if (!root || !bare) return
+      if (!root || !bare) return
 
-    const stop = scroll(
-      (p) => {
-        bare.style.width = `${p * 100}%`
-        setProgress(p)
-      },
-      { container: root },
-    )
+      const stop = scroll(
+        (p) => {
+          bare.style.width = `${p * 100}%`
+          setProgress(p)
+        },
+        { container: root },
+      )
 
       return () => stop()
     },

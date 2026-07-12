@@ -4,8 +4,7 @@ import { MDXContext, useMDXComponents } from './index'
 import type { Component } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 
-const isComponent = (value: unknown) =>
-  typeof value === 'function' && value.name !== 'Fragment'
+const isComponent = (value: unknown) => typeof value === 'function' && value.name !== 'Fragment'
 
 const htmlAttributes = new Set([
   'class',
@@ -21,7 +20,9 @@ const htmlAttributes = new Set([
 function normalizeProps(props: Record<string, unknown>) {
   const normalized: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(props)) {
-    normalized[htmlAttributes.has(key) ? key : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)] = value
+    normalized[
+      htmlAttributes.has(key) ? key : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+    ] = value
   }
   return normalized
 }

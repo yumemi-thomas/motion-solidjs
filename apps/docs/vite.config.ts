@@ -63,7 +63,11 @@ export default defineConfig({
       generateBundle(_options, bundle) {
         if (this.environment.name !== 'client') return
         for (const entry of Object.values(bundle)) {
-          if (entry.type === 'chunk' && entry.isEntry && !entry.fileName.startsWith('assets/index-')) {
+          if (
+            entry.type === 'chunk' &&
+            entry.isEntry &&
+            !entry.fileName.startsWith('assets/index-')
+          ) {
             entry.isEntry = false
           }
         }

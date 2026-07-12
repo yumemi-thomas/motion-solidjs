@@ -85,16 +85,16 @@ function ExamplePage() {
           fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
         >
           <section class="flex flex-col overflow-hidden rounded-[28px] border border-border bg-card">
-          <div class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-mono text-xs text-fg-dim">
-            <span class="flex gap-1.5">
-              <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
-              <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
-              <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
-            </span>
-            <span class="ml-2">{entry().slug}.tsx</span>
-            <span class="flex-1" />
-            <CopyButton text={source()} />
-          </div>
+            <div class="flex items-center gap-2.5 border-b border-border px-4 py-3 font-mono text-xs text-fg-dim">
+              <span class="flex gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" />
+                <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
+                <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
+              </span>
+              <span class="ml-2">{entry().slug}.tsx</span>
+              <span class="flex-1" />
+              <CopyButton text={source()} />
+            </div>
             <div class="shiki-host scrollbar-thin" innerHTML={sourceHtml()} />
           </section>
         </Loading>

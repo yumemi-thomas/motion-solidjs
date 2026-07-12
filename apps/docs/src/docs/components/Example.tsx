@@ -40,24 +40,24 @@ export function Example(props: { slug: string; showSource?: boolean }) {
           fallback={<div class="px-4 py-6 font-mono text-xs text-fg-dim">Loading source...</div>}
         >
           <section class="flex flex-col overflow-hidden rounded-[20px] border border-border bg-card">
-          <div class="flex items-center gap-2.5 border-b border-border px-4 py-2.5 font-mono text-xs text-fg-dim">
-            <span class="flex gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-[#ff5f56]" />
-              <span class="h-2 w-2 rounded-full bg-[#ffbd2e]" />
-              <span class="h-2 w-2 rounded-full bg-[#27c93f]" />
-            </span>
-            <span class="ml-1.5">{entry.slug}.tsx</span>
-            <span class="flex-1" />
-            <CopyButton text={source()} />
-            <Link
-              to="/examples/$slug"
-              params={{ slug: entry.slug }}
-              viewTransition
-              class="rounded-md border border-border px-2 py-1 text-[0.6875rem] text-fg-muted transition hover:border-border-strong hover:text-fg"
-            >
-              Open ↗
-            </Link>
-          </div>
+            <div class="flex items-center gap-2.5 border-b border-border px-4 py-2.5 font-mono text-xs text-fg-dim">
+              <span class="flex gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-[#ff5f56]" />
+                <span class="h-2 w-2 rounded-full bg-[#ffbd2e]" />
+                <span class="h-2 w-2 rounded-full bg-[#27c93f]" />
+              </span>
+              <span class="ml-1.5">{entry.slug}.tsx</span>
+              <span class="flex-1" />
+              <CopyButton text={source()} />
+              <Link
+                to="/examples/$slug"
+                params={{ slug: entry.slug }}
+                viewTransition
+                class="rounded-md border border-border px-2 py-1 text-[0.6875rem] text-fg-muted transition hover:border-border-strong hover:text-fg"
+              >
+                Open ↗
+              </Link>
+            </div>
             <div class="shiki-host scrollbar-thin max-h-[420px]" innerHTML={sourceHtml()} />
           </section>
         </Loading>

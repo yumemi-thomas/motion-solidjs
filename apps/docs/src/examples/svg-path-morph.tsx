@@ -52,18 +52,18 @@ export default function SvgPathMorph() {
   createEffect(
     () => pathIndex(),
     (target) => {
-    const animation = animate(progress, target, {
-      duration: 0.8,
-      ease: 'easeInOut',
-      onComplete: () => {
-        if (target === paths.length - 1) {
-          progress.set(0)
-          setPathIndex(1)
-        } else {
-          setPathIndex(target + 1)
-        }
-      },
-    })
+      const animation = animate(progress, target, {
+        duration: 0.8,
+        ease: 'easeInOut',
+        onComplete: () => {
+          if (target === paths.length - 1) {
+            progress.set(0)
+            setPathIndex(1)
+          } else {
+            setPathIndex(target + 1)
+          }
+        },
+      })
       return () => animation.stop()
     },
   )

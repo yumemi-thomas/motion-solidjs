@@ -1,11 +1,10 @@
 import type { JSX } from '@solidjs/web'
-import { omit, untrack } from 'solid-js'
+import { omit, onCleanup, untrack } from 'solid-js'
 import { invariant } from '@/utils/is'
 import { Motion } from '@/components/motion-max'
 import { createTransform } from '@/primitives/create-transform'
 import { injectReorderContext } from './context'
 import { createDefaultMotionValue } from './utils'
-import { autoScrollIfNeeded, resetAutoScrollState } from './auto-scroll'
 import type { ReorderItemProps } from './types'
 
 export interface SolidReorderItemProps<V> extends ReorderItemProps<V> {
@@ -27,7 +26,7 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
   const context = injectReorderContext()
   invariant(Boolean(context), 'Reorder.Item must be a descendant of Reorder.Group')
 
-  const axis = () => context.axis?.() ?? 'y'
+  const axis = context.axis
   const userStyle = () => props.style ?? {}
   // Seed the drag MotionValues once from the initial style (intentional
   // one-time read — these are driven by the gesture afterwards, not by
@@ -37,6 +36,10 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
     y: createDefaultMotionValue(untrack(() => userStyle().y)),
   }
   const zIndex = createTransform([point.x, point.y], ([x, y]) => (x || y ? 1 : 'unset'))
+  let isDragging = false
+  onCleanup(() => {
+    if (isDragging) context.endDrag()
+  })
 
   const rest = omit(
     props,
@@ -61,7 +64,7 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
       // would otherwise omit it under SSR; framer/React emit draggable="false").
       draggable={props.dragListener === false ? undefined : 'false'}
       layout={props.layout ?? true}
-      layoutDependency={context.values?.()}
+      layoutDependency={context.values()}
       drag={props.drag ?? axis()}
       dragSnapToOrigin
       dragElastic={props.dragElastic ?? 0.5}
@@ -72,6 +75,7 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
         props.onLayoutMeasure?.(measured, prevMeasured)
       }}
       onDragStart={(event, gesturePoint) => {
+        isDragging = true
         props.onDragStart?.(event, gesturePoint)
       }}
       onDrag={(event, gesturePoint) => {
@@ -79,11 +83,12 @@ export default function Item<V>(props: SolidReorderItemProps<V>) {
         const offset = point[a].get()
         const velocity = gesturePoint.velocity[a]
         context.updateOrder(props.value, offset, velocity)
-        autoScrollIfNeeded(context.groupRef?.() ?? null, gesturePoint.point[a], a, velocity)
+        context.autoScroll(gesturePoint.point[a], velocity)
         props.onDrag?.(event, gesturePoint)
       }}
       onDragEnd={(event, gesturePoint) => {
-        resetAutoScrollState()
+        isDragging = false
+        context.endDrag()
         props.onDragEnd?.(event, gesturePoint)
       }}
       ignoreStrict

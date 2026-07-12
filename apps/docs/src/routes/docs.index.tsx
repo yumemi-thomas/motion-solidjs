@@ -58,7 +58,7 @@ function DocsIndex() {
                         class="group -mx-3 flex flex-col gap-0.5 rounded-lg border-b border-border px-3 py-2.5 transition-colors hover:bg-card"
                       >
                         <span class="font-mono text-[0.875rem] font-medium text-accent-2 group-hover:underline">
-                        {d.title}
+                          {d.title}
                         </span>
                         <span class="text-[0.8125rem] leading-[1.45] text-fg-muted">
                           {d.description}

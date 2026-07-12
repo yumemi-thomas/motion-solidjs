@@ -12,10 +12,6 @@ import type { Options, VariantType } from '@/types'
 // Returns the raw variant object (preserving `transition` and `transitionEnd`
 // keys). Callers needing only target keys destructure them off.
 
-function valueIsDefined(value: unknown) {
-  return value !== undefined && value !== null
-}
-
 /**
  * Resolve a definition to the values it owns: target keys merged with
  * `transitionEnd` keys, the `transition`/`transitionEnd` config props
@@ -31,23 +27,6 @@ export function resolveDefinitionTarget(
   if (!resolved) return undefined
   const { transition, transitionEnd, ...target } = resolved
   return { ...target, ...transitionEnd }
-}
-
-/**
- * Whether an `initial`/`animate` definition owns `key`. Resolves variant
- * labels (and label arrays) against `variants` — so a value controlled by
- * e.g. `animate="active"` is recognised as owned by the animation and a
- * plain `style` value for the same key isn't applied over it.
- */
-export function targetDefinesKey(
-  target: Options['initial'],
-  key: string,
-  variants: Options['variants'],
-  custom: unknown,
-): boolean {
-  if (!valueIsDefined(target) || typeof target === 'boolean') return false
-  const resolved = resolveDefinitionTarget(target, variants, custom)
-  return Boolean(resolved && valueIsDefined(resolved[key]))
 }
 
 function resolveVariant(

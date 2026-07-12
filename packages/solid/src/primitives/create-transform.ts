@@ -2,7 +2,7 @@ import type { MotionValue, TransformOptions } from 'motion-dom'
 import { motionValue, transform } from 'motion-dom'
 import { createEffect } from 'solid-js'
 import { type MaybeAccessor, isAccessor, resolveAccessor } from '@/types'
-import { createCombinedMotionValue } from '@/primitives/create-combined-motion-value'
+import { createDerivedMotionValue } from '@/primitives/create-combined-motion-value'
 import { createComputed } from '@/primitives/create-computed'
 
 type InputRange = number[]
@@ -181,9 +181,7 @@ function createMotionValueTransform<I, O>(
   input: MotionValue<I>,
   transformer: SingleTransformer<I, O>,
 ): MotionValue<O> {
-  const { value, subscribe } = createCombinedMotionValue(() => transformer(input.get()))
-  subscribe([input])
-  return value
+  return createDerivedMotionValue(() => transformer(input.get()), [input])
 }
 
 function createMultiValueTransform<const T extends readonly MotionValue<string | number>[], O>(
@@ -264,9 +262,5 @@ function createListTransform<O>(
     return transformer(latest)
   }
 
-  const { value, subscribe } = createCombinedMotionValue(combineValues)
-
-  subscribe([...values])
-
-  return value
+  return createDerivedMotionValue(combineValues, values)
 }

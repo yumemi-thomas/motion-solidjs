@@ -28,11 +28,11 @@ export default function UseInstantLayoutTransitionExample() {
         <For each={order()}>
           {(color) => (
             <motion.li
-            data-state={order()}
+              data-state={order()}
               layout
               transition={{ type: 'spring', stiffness: 300, damping: 22 }}
               class="aspect-square rounded-xl"
-            style={{ 'background-color': color }}
+              style={{ 'background-color': color }}
             />
           )}
         </For>

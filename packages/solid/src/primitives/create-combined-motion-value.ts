@@ -1,5 +1,16 @@
-import { getOwner, onCleanup } from 'solid-js'
-import { type MotionValue, cancelFrame, frame, motionValue } from 'motion-dom'
+import { createEffect, getOwner, onCleanup, untrack } from 'solid-js'
+import { type MotionValue, cancelFrame, collectMotionValues, frame, motionValue } from 'motion-dom'
+
+type CombinedMotionValue<T> = ReturnType<typeof createCombinedMotionValue<T>>
+
+function replaceSubscriptions(
+  subscriptions: VoidFunction[],
+  values: readonly MotionValue[],
+  listener: VoidFunction,
+) {
+  for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
+  subscriptions.push(...values.map((value) => value.on('change', listener)))
+}
 
 /**
  * Low-level primitive: returns a `MotionValue<T>` whose value is recomputed
@@ -19,13 +30,13 @@ export function createCombinedMotionValue<T>(combineValues: () => T) {
   const updateValue = () => value.set(combineValues())
 
   const scheduleUpdate = () => frame.preRender(updateValue, false, true)
-  let subscriptions: VoidFunction[]
+  const subscriptions: VoidFunction[] = []
 
-  const subscribe = (values: MotionValue[]) => {
-    subscriptions = values.map((v) => v.on('change', scheduleUpdate))
+  const subscribe = (values: readonly MotionValue[]) => {
+    replaceSubscriptions(subscriptions, values, scheduleUpdate)
   }
   const unsubscribe = () => {
-    subscriptions.forEach((unsubscribe) => unsubscribe())
+    replaceSubscriptions(subscriptions, [], scheduleUpdate)
     cancelFrame(updateValue)
   }
 
@@ -40,4 +51,52 @@ export function createCombinedMotionValue<T>(combineValues: () => T) {
     value,
     updateValue,
   }
+}
+
+/**
+ * Internal deep interface for a fixed set of source MotionValues. Callers only
+ * provide the computation and sources; subscription, frame coalescing and
+ * owner cleanup remain inside this module.
+ */
+export function createDerivedMotionValue<T>(
+  combineValues: () => T,
+  sources: readonly MotionValue[],
+): MotionValue<T> {
+  const combined = createCombinedMotionValue(combineValues)
+  combined.subscribe(sources)
+  return combined.value
+}
+
+function collectDerivedValue<T>(
+  combined: CombinedMotionValue<T>,
+  computed: () => T,
+): readonly MotionValue[] {
+  collectMotionValues.current = []
+  combined.updateValue()
+  const collected = collectMotionValues.current
+  collectMotionValues.current = undefined
+  return collected
+}
+
+/**
+ * Internal deep interface for computations whose MotionValue dependencies can
+ * change. Re-collection and re-subscription are one lifecycle operation.
+ */
+export function createDependencyTrackedMotionValue<T>(computed: () => T): MotionValue<T> {
+  collectMotionValues.current = []
+  const combined = createCombinedMotionValue(computed)
+  combined.subscribe(collectMotionValues.current)
+  collectMotionValues.current = undefined
+
+  createEffect(
+    () => collectDerivedValue(combined, computed),
+    (sources) => {
+      combined.subscribe(sources)
+      // Catch changes between the compute and apply phases without making
+      // this effect callback a second dependency-collection scope.
+      untrack(combined.updateValue)
+    },
+  )
+
+  return combined.value
 }

@@ -25,12 +25,13 @@ import {
   type VisualElementRenderer,
 } from './visual-element-lifecycle'
 import {
-  createVariantContext,
+  buildMotionAttrs,
+  cleanStylePropForMotionDom,
   resolveInitialValues,
   resolveLateStyleMotionValues,
-} from './initial-values'
-import { buildMotionAttrs, cleanStylePropForMotionDom } from './motion-attrs-style'
+} from './motion-attrs-style'
 import type { ResolvedOptions } from './motion-dom-props'
+import { createVariantContext } from './variant-context'
 import { waitForConnection } from './connection-scheduler'
 
 type GetSnapshotHook = (options: ResolvedOptions, isPresent?: boolean) => void
@@ -50,7 +51,6 @@ export interface MotionHandle {
   latestValues: ResolvedValues
   isExiting: boolean
   isInitialMountPending: boolean
-  presenceContainer: HTMLElement | null
   parent?: MotionHandle
   children: Set<MotionHandle>
 
@@ -163,7 +163,6 @@ function createMotionHandle(
   }
   let element: HTMLElement | SVGElement | null = null
   let isExiting = false
-  let presenceContainer: HTMLElement | null = null
   let isInitialMountPending = false
 
   // --- Connection gate -----------------------------------------------------
@@ -465,12 +464,6 @@ function createMotionHandle(
     set isExiting(value: boolean) {
       isExiting = value
     },
-    get presenceContainer() {
-      return presenceContainer
-    },
-    set presenceContainer(value) {
-      presenceContainer = value
-    },
     get parent() {
       return parent
     },
@@ -524,9 +517,6 @@ function createMotionHandle(
     isAttached: () => hasAttached,
     getElement: () => element,
     replayInitialAnimation,
-    setPresenceContainer(value) {
-      presenceContainer = value
-    },
   }
 
   parent?.children.add(handle)

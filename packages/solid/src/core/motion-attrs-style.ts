@@ -1,19 +1,64 @@
-import { isForcedMotionValue, isMotionValue } from 'motion-dom'
-
-import type { MotionProps } from '@/components/motion'
-import type { MotionStyleProps } from '@/types'
-import type { MotionHandle } from './create-motion'
-import { resolveInitialValues } from './initial-values'
-import { targetDefinesKey } from './resolve-variant'
 import {
-  buildSolidHTMLStyle,
-  buildSolidSVGAttrs,
+  buildHTMLStyles,
+  buildSVGAttrs,
+  camelCaseAttributes,
   camelToDash,
-  dashToCamel,
-  readMotionValue,
-  type MotionStyleRecord,
-  type MotionStyleValue,
-} from './render-style'
+  isForcedMotionValue,
+  isMotionValue,
+  isSVGTag,
+} from 'motion-dom'
+import type { HTMLRenderState, ResolvedValues, SVGRenderState } from 'motion-dom'
+
+import type { PresenceContext } from '@/components/animate-presence/presence'
+import type { MotionProps } from '@/components/motion'
+import type {
+  MotionStateContext,
+  MotionStyleProps,
+  MotionStyleValue,
+  Options,
+  VariantType,
+} from '@/types'
+import type { MotionHandle } from './create-motion'
+import type { ResolvedOptions } from './motion-dom-props'
+import { resolveDefinitionTarget } from './resolve-variant'
+
+/** Internal style representation after adapting Solid props for motion-dom. */
+export type MotionStyleRecord = Record<string, MotionStyleValue>
+
+export type MotionOptionsWithPresence = ResolvedOptions & {
+  presenceContext?: PresenceContext
+}
+
+function isCustomProperty(key: string): boolean {
+  return key.startsWith('--')
+}
+
+/** Adapt a public Solid/kebab-case key to motion-dom's camelCase representation. */
+function toMotionStyleKey(key: string): string {
+  return isCustomProperty(key)
+    ? key
+    : key.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+}
+
+/** Adapt a motion-dom camelCase key to the key Solid's style spread writes. */
+function toSolidStyleKey(key: string): string {
+  return isCustomProperty(key) ? key : camelToDash(key)
+}
+
+function valueIsDefined(value: unknown) {
+  return value !== undefined && value !== null
+}
+
+function targetDefinesKey(
+  target: Options['initial'],
+  key: string,
+  variants: Options['variants'],
+  custom: unknown,
+): boolean {
+  if (!valueIsDefined(target) || typeof target === 'boolean') return false
+  const resolved = resolveDefinitionTarget(target, variants, custom)
+  return Boolean(resolved && valueIsDefined(resolved[key]))
+}
 
 function getTagName(tag: MotionProps<any>['as']) {
   return typeof tag === 'string' ? tag : 'div'
@@ -23,7 +68,137 @@ function isForcedStyleMotionValue(
   key: string,
   options: Pick<MotionHandle['options'], 'layout' | 'layoutId'>,
 ) {
-  return isForcedMotionValue(key, options)
+  return isForcedMotionValue(toMotionStyleKey(key), options)
+}
+
+function isResolvedValue(value: MotionStyleValue): value is string | number {
+  return typeof value === 'string' || typeof value === 'number'
+}
+
+function readMotionValue(value: MotionStyleValue): MotionStyleValue {
+  return isMotionValue(value) ? value.get() : value
+}
+
+function toResolvedValues(values: MotionStyleRecord): ResolvedValues {
+  const resolved: ResolvedValues = {}
+  for (const key in values) {
+    const value = readMotionValue(values[key])
+    if (isResolvedValue(value)) resolved[key] = value
+  }
+  return resolved
+}
+
+function createHTMLRenderState(): HTMLRenderState {
+  return { transform: {}, transformOrigin: {}, style: {}, vars: {} }
+}
+
+function createSVGRenderState(): SVGRenderState {
+  return { ...createHTMLRenderState(), attrs: {} }
+}
+
+function buildSolidHTMLStyle(
+  latestValues: MotionStyleRecord,
+  transformTemplate?: MotionProps['transformTemplate'],
+): MotionStyleRecord | null {
+  const state = createHTMLRenderState()
+  buildHTMLStyles(state, toResolvedValues(latestValues), transformTemplate)
+  const result: MotionStyleRecord = { ...state.style }
+  for (const key in state.vars) result[key] = state.vars[key]
+  return Object.keys(result).length === 0 ? null : result
+}
+
+function buildSolidSVGAttrs(
+  latestValues: MotionStyleRecord,
+  tag: string,
+  styleProp?: MotionStyleProps,
+  transformTemplate?: MotionProps['transformTemplate'],
+): { attrs: MotionStyleRecord; style: MotionStyleRecord } {
+  const state = createSVGRenderState()
+  buildSVGAttrs(state, toResolvedValues(latestValues), isSVGTag(tag), transformTemplate, styleProp)
+  const attrs: MotionStyleRecord = {}
+  for (const key in state.attrs) {
+    const attrKey = camelCaseAttributes.has(key) ? key : toSolidStyleKey(key)
+    attrs[attrKey] = state.attrs[key]
+  }
+  return { attrs, style: { ...state.style, ...state.vars } }
+}
+
+function resolveInitialVariant(
+  definition?: Options['animate'],
+  variants?: Options['variants'],
+  custom?: Options['custom'],
+  takeLast = false,
+): VariantType | undefined {
+  const merged = resolveDefinitionTarget(definition, variants, custom)
+  if (!merged) return undefined
+  for (const key in merged) {
+    const value = merged[key]
+    if (Array.isArray(value)) merged[key] = value[takeLast ? value.length - 1 : 0]
+  }
+  return merged
+}
+
+function resolveDefinitionCustom(options: MotionOptionsWithPresence): unknown {
+  return options.custom ?? options.presenceContext?.custom
+}
+
+function resolveDefinitionValues(
+  options: MotionOptionsWithPresence,
+  context?: MotionStateContext,
+): ResolvedValues {
+  let initial =
+    options.initial === undefined && options.variants ? context?.initial : options.initial
+  if (options.presenceContext?.initial === false) initial = false
+  const isInitialAnimationBlocked = initial === false
+  const sources: Array<'initial' | 'animate'> = isInitialAnimationBlocked
+    ? ['initial', 'animate']
+    : ['initial']
+  const custom = resolveDefinitionCustom(options)
+  const resolved: ResolvedValues = {}
+  for (const variant of sources) {
+    const definition = options[variant] || context?.[variant]
+    if (typeof definition === 'boolean') continue
+    Object.assign(
+      resolved,
+      resolveInitialVariant(definition, options.variants, custom, isInitialAnimationBlocked),
+    )
+  }
+  return resolved
+}
+
+function styleMotionValueSnapshot(options: MotionOptionsWithPresence): ResolvedValues {
+  const styleSnapshot: ResolvedValues = {}
+  if (!options.style) return styleSnapshot
+  for (const key in options.style) {
+    const motionKey = toMotionStyleKey(key)
+    const value = options.style[key]
+    if (isMotionValue(value)) {
+      styleSnapshot[motionKey] = value.get()
+    } else if (isForcedStyleMotionValue(motionKey, options) && isResolvedValue(value)) {
+      styleSnapshot[motionKey] = value
+    }
+  }
+  return styleSnapshot
+}
+
+export function resolveInitialValues(
+  options: MotionOptionsWithPresence,
+  context?: MotionStateContext,
+): ResolvedValues {
+  return {
+    ...styleMotionValueSnapshot(options),
+    ...resolveDefinitionValues(options, context),
+  }
+}
+
+export function resolveLateStyleMotionValues(
+  options: MotionOptionsWithPresence,
+  context?: MotionStateContext,
+): ResolvedValues {
+  const snapshot = styleMotionValueSnapshot(options)
+  const owned = resolveDefinitionValues(options, context)
+  for (const key in owned) delete snapshot[key]
+  return snapshot
 }
 
 /**
@@ -46,7 +221,7 @@ function applyHTMLStyleValues(
 ) {
   for (const key in styleProp) {
     const value = styleProp[key]
-    const motionKey = dashToCamel(key)
+    const motionKey = toMotionStyleKey(key)
     if (isMotionValue(value)) {
       // The VE self-registers style MotionValues: its constructor and every
       // `update()` scrape them from props (`scrapeMotionValuesFromProps`).
@@ -94,7 +269,7 @@ function buildFinalStyle(
   if (isSVG) {
     const kebab: MotionStyleRecord = {}
     for (const key in styleProps) {
-      kebab[camelToDash(key)] = styleProps[key]
+      kebab[toSolidStyleKey(key)] = styleProps[key]
     }
     return kebab
   }
@@ -109,7 +284,7 @@ function buildFinalStyle(
   // untouched) so the static-style path matches the animated-style path.
   const kebab: MotionStyleRecord = {}
   for (const key in built) {
-    kebab[key.startsWith('--') ? key : camelToDash(key)] = built[key]
+    kebab[toSolidStyleKey(key)] = built[key]
   }
   return kebab
 }
@@ -150,8 +325,7 @@ export function buildMotionAttrs(options: {
     const svgInput: MotionStyleRecord = { ...currentValues }
     for (const key in styleProps) {
       const isRawCss =
-        !isMotionValue(styleProp[key]) &&
-        !isForcedStyleMotionValue(dashToCamel(key), options.motionProps)
+        !isMotionValue(styleProp[key]) && !isForcedStyleMotionValue(key, options.motionProps)
       if (isRawCss) rawCss[key] = styleProps[key]
       else svgInput[key] = styleProps[key]
     }
@@ -192,7 +366,7 @@ export function cleanStylePropForMotionDom(
   const styleRecord: MotionStyleRecord = style
   let cleanStyle: MotionStyleRecord | undefined
   for (const key in styleRecord) {
-    const motionKey = key.startsWith('--') ? key : dashToCamel(key)
+    const motionKey = toMotionStyleKey(key)
     const forcedByLayout =
       (options.layout || options.layoutId !== undefined) &&
       isForcedStyleMotionValue(motionKey, options)

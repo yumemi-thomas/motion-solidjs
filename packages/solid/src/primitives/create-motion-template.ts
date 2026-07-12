@@ -2,7 +2,7 @@ import { type MotionValue, isMotionValue } from 'motion-dom'
 
 import { type MaybeAccessor, isAccessor } from '@/types'
 import { bridgeAccessor } from '@/primitives/bridge-accessor'
-import { createCombinedMotionValue } from '@/primitives/create-combined-motion-value'
+import { createDerivedMotionValue } from '@/primitives/create-combined-motion-value'
 
 /**
  * Combine multiple motion values into a single string-valued motion value
@@ -46,9 +46,5 @@ export function createMotionTemplate(
 
     return output
   }
-  const { value, subscribe } = createCombinedMotionValue(buildValue)
-
-  subscribe(resolved.filter(isMotionValue))
-
-  return value
+  return createDerivedMotionValue(buildValue, resolved.filter(isMotionValue))
 }
